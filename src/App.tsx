@@ -27,7 +27,7 @@ import type { TourStep } from "./components/TourOverlay";
 import { landingTourSteps, sidebarTourSteps, resultsTourSteps, scanningTourSteps, scheduleModalTourSteps } from "./lib/tourSteps";
 import { hasTourBeenCompleted, markTourCompleted, resetTourCompletion } from "./lib/tourStorage";
 import { HelpCircle } from "lucide-react";
-import type { Project, ScanData, ScheduledScan, Recurrence } from "./lib/types";
+import type { Project, ScanData, ScanOptions, ScheduledScan, Recurrence } from "./lib/types";
 import { useAccount } from "./hooks/useAccount";
 import { AccountDialog } from "./components/AccountDialog";
 import { supabase } from "./lib/supabase";
@@ -123,7 +123,7 @@ function App() {
   }, [scanId]);
 
   const handleStartScan = useCallback(
-    async (url: string, maxDepth: number) => {
+    async (url: string, maxDepth: number, options?: ScanOptions) => {
       if (account.loading) return;
       if (!account.user) { setTourActive(false); setAccountMode("signin"); return; }
       try {
@@ -139,7 +139,7 @@ function App() {
             [...prev, project].sort((a, b) => a.name.localeCompare(b.name))
           );
         }
-        await startScan(url, maxDepth, project.id);
+        await startScan(url, maxDepth, project.id, options);
       } catch {
         setToastMessage("Could not create your project. Please try again.");
       }

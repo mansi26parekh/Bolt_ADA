@@ -14,11 +14,14 @@ import {
   RefreshCw,
   Share2,
   FolderKanban,
+  ChevronDown,
+  Scale,
 } from "lucide-react";
-import type { Project } from "../lib/types";
+import type { Project, Region, ScanMode, ScanOptions } from "../lib/types";
+import { REGIONS } from "../lib/regions";
 
 interface LandingPageProps {
-  onStartScan: (url: string, maxDepth: number) => void;
+  onStartScan: (url: string, maxDepth: number, options: ScanOptions) => void;
   error: string | null;
   initialUrl?: string;
   projects?: Project[];
@@ -38,7 +41,9 @@ export function LandingPage({
 }: LandingPageProps) {
   const [url, setUrl] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-
+  const [scanMode, setScanMode] = useState<ScanMode>("standard");
+  const [region, setRegion] = useState<Region | null>(null);
+  const selectedRegion = REGIONS.find((r) => r.id === region);
   const [retestChoice, setRetestChoice] = useState<"yes" | "no" | "">("");
   const [showAllProjects, setShowAllProjects] = useState(false);
 
@@ -73,11 +78,15 @@ export function LandingPage({
       return;
     }
     setUrlError(null);
+    if (scanMode === "regional" && !region) {
+      setUrlError("Select a region (USA, UK, EU or Canada) for Regional Compliance.");
+      return;
+    }
     let finalUrl = url.trim();
     if (!/^https?:\/\//i.test(finalUrl)) {
       finalUrl = "https://" + finalUrl;
     }
-    onStartScan(finalUrl, 3);
+    onStartScan(finalUrl, 3, scanMode === "regional" ? { mode: "regional", region } : { mode: "standard", region: null });
   };
 
   const handleRetestChange = (choice: "yes" | "no") => {
@@ -159,6 +168,19 @@ export function LandingPage({
                       autoFocus
                     />
                   </div>
+                  <div className="relative shrink-0">
+                    <label htmlFor="scan-mode" className="sr-only">Scan mode</label>
+                    <select
+                      id="scan-mode"
+                      value={scanMode}
+                      onChange={(e) => { setScanMode(e.target.value as ScanMode); if (urlError) setUrlError(null); }}
+                      className="w-full sm:w-auto appearance-none bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-medium rounded-xl pl-4 pr-9 py-3 outline-none focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 transition-colors cursor-pointer"
+                    >
+                      <option value="standard" className="bg-slate-900">Standard Scan</option>
+                      <option value="regional" className="bg-slate-900">Regional Compliance</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  </div>
                   <button
                     type="submit"
                     data-tour="scan-submit-btn"
@@ -168,6 +190,40 @@ export function LandingPage({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
+                {scanMode === "regional" && (
+                  <div className="mt-2 border-t border-slate-800 px-3 pt-3 pb-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Region">
+                      <span className="text-xs font-medium text-slate-400 mr-1">Region</span>
+                      {REGIONS.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={region === r.id}
+                          onClick={() => { setRegion(r.id); if (urlError) setUrlError(null); }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                            region === r.id
+                              ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
+                              : "bg-slate-800/60 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white"
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-2.5 flex items-start gap-2 text-left text-xs leading-relaxed">
+                      <Scale className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
+                      {selectedRegion ? (
+                        <p className="text-slate-300">
+                          <span className="font-semibold text-white">{selectedRegion.framework}</span>
+                          <span className="text-slate-400"> &middot; Reference: {selectedRegion.reference}</span>
+                        </p>
+                      ) : (
+                        <p className="text-slate-400">Choose a region to see the applicable framework. Runs the standard scan plus Advanced Accessibility checks.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {(urlError || error) && (

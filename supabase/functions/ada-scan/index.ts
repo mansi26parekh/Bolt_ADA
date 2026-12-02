@@ -5,6 +5,7 @@ import {
   calculateOverallScore,
 } from "./analysis.ts";
 import { fetchRenderedPage } from "./browser.ts";
+import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -71,9 +72,24 @@ Deno.serve(async (req: Request) => {
         offset += 1000;
       }
 
+      let advanced: Record<string, unknown>[] = [];
+      if (scan.scan_mode === "regional") {
+        let advOffset = 0;
+        while (true) {
+          const { data: batch } = await supabase
+            .from("advanced_findings").select("*").eq("scan_id", scanId)
+            .order("created_at", { ascending: true })
+            .range(advOffset, advOffset + 999);
+          if (!batch || batch.length === 0) break;
+          advanced = advanced.concat(batch as Record<string, unknown>[]);
+          if (batch.length < 1000) break;
+          advOffset += 1000;
+        }
+      }
+
       const { user_id: _owner, project_id: _project, ...reportScan } = scan;
       return new Response(
-        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults }),
+        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults, advanced }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -88,6 +104,14 @@ Deno.serve(async (req: Request) => {
       if (!project?.user_id || (!internal && project.user_id !== identity.user?.id)) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const targetUrl = body.url;
       const maxDepth = body.maxDepth || 3;
+      const scanMode = body.mode === "regional" ? "regional" : "standard";
+      if (scanMode === "regional" && !isRegion(body.region)) {
+        return new Response(JSON.stringify({ error: "Select a region for Regional Compliance" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const region: Region | null = scanMode === "regional" ? body.region : null;
 
       if (!targetUrl) {
         return new Response(JSON.stringify({ error: "URL is required" }), {
@@ -98,7 +122,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: scan, error: scanError } = await supabase
         .from("scans")
-        .insert({ user_id: project.user_id, project_id: project.id, url: targetUrl, status: "running", max_depth: maxDepth, total_pages: 0, pages_scanned: 0 })
+        .insert({ user_id: project.user_id, project_id: project.id, url: targetUrl, status: "running", max_depth: maxDepth, total_pages: 0, pages_scanned: 0, scan_mode: scanMode, region })
         .select().single();
 
       if (scanError || !scan) {
@@ -113,7 +137,7 @@ Deno.serve(async (req: Request) => {
       EdgeRuntime.waitUntil(
         (async () => {
           try {
-            await runMultiPageScan(supabase, scan.id, targetUrl, maxDepth, maxPages);
+            await runMultiPageScan(supabase, scan.id, targetUrl, maxDepth, maxPages, region);
           } catch (err) {
             console.error("Scan failed:", err);
             await supabase
@@ -251,7 +275,8 @@ async function runMultiPageScan(
   scanId: string,
   rootUrl: string,
   maxDepth: number,
-  maxPages: number
+  maxPages: number,
+  region: Region | null
 ) {
   const visited = new Set<string>();
   const queue: { url: string; depth: number }[] = [];
@@ -363,6 +388,31 @@ async function runMultiPageScan(
       writes.push(supabase.from("scan_results").insert(resultRows.slice(i, i + 100)));
     }
     await Promise.all(writes);
+
+    if (region) {
+      try {
+        const advancedRows = analyzeAdvanced(pageData.html, region).map((f) => ({
+          scan_id: scanId,
+          page_id: pageRecord.id,
+          region: f.region,
+          framework: f.framework,
+          reference: f.reference,
+          check_id: f.checkId,
+          status: f.status,
+          title: f.title,
+          message: f.message,
+          wcag: f.wcag,
+          element: f.element,
+          selector: f.selector,
+        }));
+        for (let i = 0; i < advancedRows.length; i += 100) {
+          const { error } = await supabase.from("advanced_findings").insert(advancedRows.slice(i, i + 100));
+          if (error) console.error("Advanced findings insert failed:", error);
+        }
+      } catch (err) {
+        console.error(`Advanced module failed: ${url}`, err);
+      }
+    }
 
     allViolations.push(...analysis.map((v) => ({ impact: v.impact })));
     totalPasses += passCount;
