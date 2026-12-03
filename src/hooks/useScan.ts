@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
+import { ACCOUNTS_ENABLED } from "../lib/features";
 import type { ScanData, ScanOptions, View } from "../lib/types";
 
 const STANDARD: ScanOptions = { mode: "standard", region: null };
@@ -25,13 +26,13 @@ export function useScan() {
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) throw new Error("Sign in before scanning.");
+      if (!sessionData.session && ACCOUNTS_ENABLED) throw new Error("Sign in before scanning.");
       const response = await fetch(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "apikey": ANON_KEY,
-          "Authorization": `Bearer ${sessionData.session.access_token}`,
+          "Authorization": `Bearer ${sessionData.session?.access_token ?? ANON_KEY}`,
         },
         body: JSON.stringify(options.mode === "regional" ? { url, maxDepth, projectId, mode: "regional", region: options.region } : { url, maxDepth, projectId }),
       });
@@ -52,12 +53,12 @@ export function useScan() {
   const fetchScanData = useCallback(async (id: string) => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) return;
+      if (!sessionData.session && ACCOUNTS_ENABLED) return;
       const response = await fetch(`${API_URL}/${id}`, {
         headers: {
           "Content-Type": "application/json",
           "apikey": ANON_KEY,
-          "Authorization": `Bearer ${sessionData.session.access_token}`,
+          "Authorization": `Bearer ${sessionData.session?.access_token ?? ANON_KEY}`,
         },
       });
 

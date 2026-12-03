@@ -31,7 +31,7 @@ import type { Project, ScanData, ScanOptions, ScheduledScan, Recurrence } from "
 import { useAccount } from "./hooks/useAccount";
 import { AccountDialog } from "./components/AccountDialog";
 import { supabase } from "./lib/supabase";
-import { SCHEDULE_SCANS_ENABLED } from "./lib/features";
+import { ACCOUNTS_ENABLED, SCHEDULE_SCANS_ENABLED } from "./lib/features";
 
 const API_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ada-scan`;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -82,13 +82,13 @@ function App() {
     let active = true;
     setProjects([]); setSchedules([]); setActiveProjectId(null);
     resetScan();
-    if (account.user) {
+    if (account.user || (!ACCOUNTS_ENABLED && !account.loading)) {
       getAllProjects().then(list => { if (active) setProjects(list); }).catch(() => setToastMessage("Could not load your projects."));
-      getActiveSchedules().then(list => { if (active) setSchedules(list); }).catch(() => {});
+      if (account.user) getActiveSchedules().then(list => { if (active) setSchedules(list); }).catch(() => {});
       setAccountMode(null);
     }
     return () => { active = false; };
-  }, [account.user?.id, resetScan]);
+  }, [account.user?.id, account.loading, resetScan]);
 
   useEffect(() => {
     if (!sharedScanId) return;
@@ -125,7 +125,7 @@ function App() {
   const handleStartScan = useCallback(
     async (url: string, maxDepth: number, options?: ScanOptions) => {
       if (account.loading) return;
-      if (!account.user) { setTourActive(false); setAccountMode("signin"); return; }
+      if (ACCOUNTS_ENABLED && !account.user) { setTourActive(false); setAccountMode("signin"); return; }
       try {
         const { project, alreadyExisted } = await ensureProject(url);
         const isDifferentProject = project.id !== activeProjectId;
@@ -268,7 +268,7 @@ function App() {
     handleNewScan();
   }, [handleNewScan]);
 
-  const showSidebar = Boolean(account.user) && view !== "landing" && !isSharedView;
+  const showSidebar = (Boolean(account.user) || !ACCOUNTS_ENABLED) && view !== "landing" && !isSharedView;
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) { setToastMessage("Could not sign out. Please try again."); return; }
@@ -430,7 +430,7 @@ function App() {
             onProfile={() => setAccountMode("profile")}
             onChangeEmail={() => setAccountMode("email")}
             onSignOut={() => void signOut()}
-            mobileOpen={mobileSidebarOpen}
+            showAccount={ACCOUNTS_ENABLED && Boolean(account.user)}            mobileOpen={mobileSidebarOpen}
             onMobileClose={() => setMobileSidebarOpen(false)}
           />
         </>
@@ -466,7 +466,7 @@ function App() {
           <ResultsDashboard scanData={scanData} onReset={handleNewScan} onToast={setToastMessage} onRescan={() => setPendingRescan(true)} isRescanning={false} onScheduleScan={SCHEDULE_SCANS_ENABLED ? handleScheduleScan : undefined} hasActiveSchedule={Boolean(activeScheduleForProject)} />
         ) : (
           <LandingPage
-            onAccount={() => { setTourActive(false); setAccountMode(account.user ? "profile" : "signin"); }}
+            onAccount={ACCOUNTS_ENABLED ? () => { setTourActive(false); setAccountMode(account.user ? "profile" : "signin"); } : undefined}
             signedIn={Boolean(account.user)}
             onStartScan={handleStartScan}
             error={error}
@@ -477,7 +477,7 @@ function App() {
         )}
       </div>
 
-      {accountMode && <AccountDialog key={`${accountMode}-${account.user?.id}`} user={account.user} name={account.name} mode={accountMode} onClose={() => setAccountMode(null)} onName={account.setName} onMode={setAccountMode} onSignOut={() => void signOut()} />}
+      {ACCOUNTS_ENABLED && accountMode && <AccountDialog key={`${accountMode}-${account.user?.id}`} user={account.user} name={account.name} mode={accountMode} onClose={() => setAccountMode(null)} onName={account.setName} onMode={setAccountMode} onSignOut={() => void signOut()} />}
       {account.notice && <Toast message={account.notice} onDismiss={() => account.setNotice("")} />}
       {toastMessage && (
         <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />

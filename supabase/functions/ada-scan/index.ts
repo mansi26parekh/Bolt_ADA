@@ -7,6 +7,9 @@ import {
 import { fetchRenderedPage } from "./browser.ts";
 import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
 
+// Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
+const OPEN_ACCESS = true;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -39,16 +42,17 @@ Deno.serve(async (req: Request) => {
       const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
       const internal = token === supabaseKey;
       const { data: identity } = internal || publicReport ? { data: { user: null } } : await supabase.auth.getUser(token);
-      if (publicReport) {
-        const { data: shared } = await supabase.from("shared_reports").select("scan_id").eq("scan_id", scanId).maybeSingle();
-        if (!shared) return new Response(JSON.stringify({ error: "Report unavailable" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      } else if (!internal && !identity.user) {
-        return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
       const { data: scan, error: scanError } = await supabase
         .from("scans").select("*").eq("id", scanId).maybeSingle();
+      const openScan = OPEN_ACCESS && scan?.user_id === null;
+      if (publicReport && scan && !openScan) {
+        const { data: shared } = await supabase.from("shared_reports").select("scan_id").eq("scan_id", scanId).maybeSingle();
+        if (!shared) return new Response(JSON.stringify({ error: "Report unavailable" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      } else if (!publicReport && !internal && !openScan && !identity.user) {
+        return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
 
-      if (scanError || !scan || (!publicReport && !internal && scan.user_id !== identity.user?.id)) {
+      if (scanError || !scan || (!publicReport && !internal && !openScan && scan.user_id !== identity.user?.id)) {
         return new Response(JSON.stringify({ error: "Scan not found" }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -99,9 +103,10 @@ Deno.serve(async (req: Request) => {
       const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
       const internal = token === supabaseKey;
       const { data: identity } = internal ? { data: { user: null } } : await supabase.auth.getUser(token);
-      if (!internal && !identity.user) return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!internal && !identity.user && !OPEN_ACCESS) return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { data: project } = await supabase.from("projects").select("id,user_id").eq("id", body.projectId).maybeSingle();
-      if (!project?.user_id || (!internal && project.user_id !== identity.user?.id)) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const openProject = OPEN_ACCESS && project?.user_id === null;
+      if (!project || (!openProject && (!project.user_id || (!internal && project.user_id !== identity.user?.id)))) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const targetUrl = body.url;
       const maxDepth = body.maxDepth || 3;
       const scanMode = body.mode === "regional" ? "regional" : "standard";

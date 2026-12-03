@@ -381,7 +381,8 @@ function checkContrast(doc: El, emit: Emit) {
   }
 
   if (textElements > measured) {
-    emit("color_contrast", "manual_review", `${textElements - measured} text element${textElements - measured === 1 ? "" : "s"} use colors from stylesheets, images or gradients that cannot be measured reliably from the page code. Verify these with a contrast checker.`);
+    const n = textElements - measured;
+    emit("color_contrast", "manual_review", `${n} text element${n === 1 ? " uses" : "s use"} colors from stylesheets, images or gradients that cannot be measured reliably from the page code. Verify these with a contrast checker.`);
   }
   if (issues === 0 && textElements === measured) {
     emit("color_contrast", "pass", measured === 0 ? "No visible text was found to evaluate." : `${measured} text element${measured === 1 ? "" : "s"} meet the contrast minimum.`);
