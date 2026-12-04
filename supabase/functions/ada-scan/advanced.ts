@@ -11,7 +11,9 @@ export type AdvancedCheck =
   | "landmarks"
   | "table_headers"
   | "positive_tabindex"
-  | "color_contrast";
+  | "color_contrast"
+  | "missing_alt_text"
+  | "broken_aria_reference";
 
 export interface AdvancedFinding {
   checkId: AdvancedCheck;
@@ -60,6 +62,8 @@ const CHECKS: Record<AdvancedCheck, { title: string; wcag: string }> = {
   table_headers: { title: "Table Headers", wcag: "1.3.1 Info and Relationships" },
   positive_tabindex: { title: "Positive tabindex / Focus Order", wcag: "2.4.3 Focus Order" },
   color_contrast: { title: "Color Contrast", wcag: "1.4.3 Contrast (Minimum)" },
+  missing_alt_text: { title: "Missing Alt Text", wcag: "1.1.1 Non-text Content" },
+  broken_aria_reference: { title: "Broken ARIA References", wcag: "1.3.1 Info and Relationships; 4.1.2 Name, Role, Value" },
 };
 
 const MAX_PER_CHECK = 20;
@@ -389,6 +393,78 @@ function checkContrast(doc: El, emit: Emit) {
   }
 }
 
+// ── Missing alt text ──
+// Flags <img> elements without an alt attribute. An empty alt (alt="") is an
+// intentional decorative-image declaration and is never flagged.
+
+function checkMissingAltText(doc: El, emit: Emit) {
+  let images = 0;
+  let missing = 0;
+  for (const img of Array.from(doc.querySelectorAll("img")) as El[]) {
+    if (img.closest("template") || isHidden(img)) continue;
+    images++;
+    if (!img.hasAttribute("alt")) {
+      missing++;
+      if (missing <= MAX_PER_CHECK) {
+        const src = (img.getAttribute("src") || "").trim();
+        emit(
+          "missing_alt_text",
+          "finding",
+          src
+            ? `This image has no alt attribute, so screen reader users may hear only its file name or nothing at all. Describe the image, or use alt="" if it is decorative.`
+            : `This image has no alt attribute. Describe the image, or use alt="" if it is decorative.`,
+          img,
+        );
+      }
+    }
+  }
+  if (missing === 0) {
+    emit("missing_alt_text", "pass", images === 0 ? "No images were found on this page." : `${images} image${images === 1 ? "" : "s"} found and every one has an alt attribute.`);
+  }
+}
+
+// ── Broken ARIA references ──
+// Validates only aria-labelledby and aria-describedby against the ids in the
+// fully rendered DOM.
+
+const ARIA_REF_ATTRS = ["aria-labelledby", "aria-describedby"] as const;
+
+function checkBrokenAriaReferences(doc: El, emit: Emit) {
+  const ids = new Set<string>();
+  for (const el of Array.from(doc.querySelectorAll("[id]")) as El[]) {
+    if (el.closest("template")) continue;
+    const id = (el.getAttribute("id") || "").trim();
+    if (id) ids.add(id);
+  }
+
+  let refs = 0;
+  let broken = 0;
+  for (const el of Array.from(doc.querySelectorAll("[aria-labelledby],[aria-describedby]")) as El[]) {
+    if (el.closest("template") || isHidden(el)) continue;
+    for (const attr of ARIA_REF_ATTRS) {
+      const value = el.getAttribute(attr);
+      if (!value || !value.trim()) continue;
+      for (const token of value.trim().split(/\s+/)) {
+        refs++;
+        if (!ids.has(token)) {
+          broken++;
+          if (broken <= MAX_PER_CHECK) {
+            emit(
+              "broken_aria_reference",
+              "finding",
+              `This element's ${attr} points to id "${token}", which does not exist in the rendered page, so the reference is announced as empty or ignored.`,
+              el,
+            );
+          }
+        }
+      }
+    }
+  }
+  if (broken === 0) {
+    emit("broken_aria_reference", "pass", refs === 0 ? "No aria-labelledby or aria-describedby references were found on this page." : `${refs} ARIA reference${refs === 1 ? "" : "s"} checked and every id exists in the rendered page.`);
+  }
+}
+
 export function analyzeAdvanced(html: string, region: Region): AdvancedFinding[] {
   const { document } = parseHTML(html);
   const { framework, reference } = REGIONAL_FRAMEWORKS[region];
@@ -415,6 +491,8 @@ export function analyzeAdvanced(html: string, region: Region): AdvancedFinding[]
     ["table_headers", checkTables],
     ["positive_tabindex", checkTabindex],
     ["color_contrast", checkContrast],
+    ["missing_alt_text", checkMissingAltText],
+    ["broken_aria_reference", checkBrokenAriaReferences],
   ];
   for (const [checkId, run] of runs) {
     try {

@@ -10,6 +10,8 @@ const CHECK_ORDER: { id: AdvancedCheck; title: string }[] = [
   { id: "table_headers", title: "Table Headers" },
   { id: "positive_tabindex", title: "Positive tabindex / Focus Order" },
   { id: "color_contrast", title: "Color Contrast" },
+  { id: "missing_alt_text", title: "Missing Alt Text" },
+  { id: "broken_aria_reference", title: "Broken ARIA References" },
 ];
 
 const STATUS: Record<AdvancedStatus, { label: string; icon: typeof CheckCircle2; text: string; chip: string }> = {
