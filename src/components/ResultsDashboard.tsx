@@ -32,6 +32,7 @@ import { type AltSuggestion, altAttribute, createRequestQueue, fetchAltSuggestio
 import { supabase } from "../lib/supabase";
 import { AI_ALT_TEXT_ENABLED } from "../lib/features";
 import { AdvancedFindingsPanel } from "./AdvancedFindingsPanel";
+import { SupplementaryFindingsPanel } from "./SupplementaryFindingsPanel";
 
 // Lightweight HTML syntax highlighter — colors tags, attributes, strings, comments.
 const TAG_COLORS: Record<string, string> = {
@@ -719,6 +720,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
             })}
           </div>
         </div>
+        <SupplementaryFindingsPanel scanData={scanData} />
         {scanData.scan.scan_mode === "regional" && <AdvancedFindingsPanel scanData={scanData} />}
       </div>
     </div>

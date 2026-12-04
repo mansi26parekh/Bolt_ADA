@@ -4,7 +4,7 @@
 // Run:  node --experimental-strip-types --import ./scripts/test-resolver-register.js \
 //         supabase/functions/ada-scan/tests/test-supplementary.test.mjs
 
-import { analyzeAdvanced } from "../advanced.ts";
+import { analyzeSupplementary } from "../supplementary.ts";
 
 let total = 0;
 let passed = 0;
@@ -28,7 +28,7 @@ function check(name, findings, checkId, expected) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  (got ${JSON.stringify(statuses)}, want ${JSON.stringify(want)})`}`);
 }
 
-const run = (body) => analyzeAdvanced(page(body), "usa");
+const run = (body) => analyzeSupplementary(page(body));
 
 // ── Missing Alt Text ──
 console.log("\n── Missing Alt Text ──");

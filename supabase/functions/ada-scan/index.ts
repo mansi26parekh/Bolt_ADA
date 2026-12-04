@@ -6,6 +6,7 @@ import {
 } from "./analysis.ts";
 import { fetchRenderedPage } from "./browser.ts";
 import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
+import { analyzeSupplementary } from "./supplementary.ts";
 
 // Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
 const OPEN_ACCESS = true;
@@ -91,9 +92,24 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      let supplementary: Record<string, unknown>[] = [];
+      {
+        let supOffset = 0;
+        while (true) {
+          const { data: batch } = await supabase
+            .from("supplementary_findings").select("*").eq("scan_id", scanId)
+            .order("created_at", { ascending: true })
+            .range(supOffset, supOffset + 999);
+          if (!batch || batch.length === 0) break;
+          supplementary = supplementary.concat(batch as Record<string, unknown>[]);
+          if (batch.length < 1000) break;
+          supOffset += 1000;
+        }
+      }
+
       const { user_id: _owner, project_id: _project, ...reportScan } = scan;
       return new Response(
-        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults, advanced }),
+        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults, advanced, supplementary }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -417,6 +433,26 @@ async function runMultiPageScan(
       } catch (err) {
         console.error(`Advanced module failed: ${url}`, err);
       }
+    }
+
+    try {
+      const supplementaryRows = analyzeSupplementary(pageData.html).map((f) => ({
+        scan_id: scanId,
+        page_id: pageRecord.id,
+        check_id: f.checkId,
+        status: f.status,
+        title: f.title,
+        message: f.message,
+        wcag: f.wcag,
+        element: f.element,
+        selector: f.selector,
+      }));
+      for (let i = 0; i < supplementaryRows.length; i += 100) {
+        const { error } = await supabase.from("supplementary_findings").insert(supplementaryRows.slice(i, i + 100));
+        if (error) console.error("Supplementary findings insert failed:", error);
+      }
+    } catch (err) {
+      console.error(`Supplementary module failed: ${url}`, err);
     }
 
     allViolations.push(...analysis.map((v) => ({ impact: v.impact })));

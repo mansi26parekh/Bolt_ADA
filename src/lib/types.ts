@@ -22,7 +22,7 @@ export interface ScanOptions {
 }
 
 export type AdvancedStatus = "pass" | "finding" | "potential_risk" | "manual_review";
-export type AdvancedCheck = "duplicate_ids" | "heading_structure" | "landmarks" | "table_headers" | "positive_tabindex" | "color_contrast" | "missing_alt_text" | "broken_aria_reference";
+export type AdvancedCheck = "duplicate_ids" | "heading_structure" | "landmarks" | "table_headers" | "positive_tabindex" | "color_contrast";
 
 export interface AdvancedFinding {
   id: string;
@@ -33,6 +33,23 @@ export interface AdvancedFinding {
   reference: string;
   check_id: AdvancedCheck;
   status: AdvancedStatus;
+  title: string;
+  message: string;
+  wcag: string;
+  element: string | null;
+  selector: string | null;
+  created_at: string;
+}
+
+export type SupplementaryCheck = "missing_alt_text" | "broken_aria_reference";
+export type SupplementaryStatus = "pass" | "finding";
+
+export interface SupplementaryFinding {
+  id: string;
+  scan_id: string;
+  page_id: string;
+  check_id: SupplementaryCheck;
+  status: SupplementaryStatus;
   title: string;
   message: string;
   wcag: string;
@@ -75,6 +92,7 @@ export interface ScanData {
   pages: ScanPage[];
   results: ScanResult[];
   advanced?: AdvancedFinding[];
+  supplementary?: SupplementaryFinding[];
 }
 
 export type View = "landing" | "scanning" | "results";

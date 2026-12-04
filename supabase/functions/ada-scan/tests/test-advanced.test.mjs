@@ -42,7 +42,7 @@ for (const region of ["usa", "uk", "eu", "canada"]) {
 {
   const f = run(good);
   const ids = new Set(f.map((x) => x.checkId));
-  assert("All eight checks report on every page", ["duplicate_ids", "heading_structure", "landmarks", "table_headers", "positive_tabindex", "color_contrast", "missing_alt_text", "broken_aria_reference"].every((c) => ids.has(c)) && ids.size === 8);
+  assert("All six checks report on every page", ["duplicate_ids", "heading_structure", "landmarks", "table_headers", "positive_tabindex", "color_contrast"].every((c) => ids.has(c)) && ids.size === 6);
   assert("Only the four allowed statuses are used", f.every((x) => ["pass", "finding", "potential_risk", "manual_review"].includes(x.status)));
   assert("No finding is worded as a legal violation", f.every((x) => !/violat|illegal|non-?complian|lawsuit/i.test(x.message + x.title)));
 }
@@ -120,7 +120,7 @@ console.log("\n── Robustness ──");
   const f = run(`<main>${many}</main>`).filter((x) => x.checkId === "positive_tabindex");
   assert("Findings per check are capped at 20", f.length === 20);
 }
-assert("Empty document reports all eight checks", new Set(run("").map((x) => x.checkId)).size === 8);
+assert("Empty document reports all six checks", new Set(run("").map((x) => x.checkId)).size === 6);
 {
   const f = run('<main><div id="x">' + "y".repeat(1000) + '</div><div id="x">z</div></main>');
   assert("Element snippets are truncated", f.some((x) => x.element) && f.every((x) => !x.element || x.element.length <= 301));
