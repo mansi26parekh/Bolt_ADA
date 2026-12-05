@@ -2,11 +2,23 @@
 // Connects to a remote Chrome/Chromium instance via WebSocket (e.g. Browserless),
 // navigates to the target URL, waits for JS execution, and returns the live DOM.
 
-interface PageContent {
+export interface RenderedStyle {
+  color: string;
+  backgroundColor: string;
+  backgroundImage: string;
+  fontSize: string;
+  fontWeight: string;
+  opacity: string;
+  display: string;
+  visibility: string;
+}
+
+export interface PageContent {
   html: string;
   title: string;
   links: string[];
   baseUrl: string;
+  renderedStyles: RenderedStyle[];
 }
 
 export async function fetchRenderedPage(
@@ -135,7 +147,7 @@ export async function fetchRenderedPage(
     // 1.5 s) or a hard cap of 8 s, whichever comes first.
     await waitForNetworkIdle(sid, 1500, 8000);
 
-    const [htmlEval, titleEval, linksEval] = await Promise.all([
+    const [htmlEval, titleEval, linksEval, stylesEval] = await Promise.all([
       send(
         "Runtime.evaluate",
         { expression: "document.documentElement.outerHTML", returnByValue: true },
@@ -153,6 +165,28 @@ export async function fetchRenderedPage(
             Array.from(document.querySelectorAll('a[href], area[href]'))
               .map(function(el){ return el.getAttribute('href'); })
               .filter(Boolean)
+          )`,
+          returnByValue: true,
+        },
+        sid
+      ),
+      send(
+        "Runtime.evaluate",
+        {
+          expression: `JSON.stringify(
+            Array.from(document.querySelectorAll('body, body *')).map(function(el){
+              var s = getComputedStyle(el);
+              return {
+                color: s.color,
+                backgroundColor: s.backgroundColor,
+                backgroundImage: s.backgroundImage,
+                fontSize: s.fontSize,
+                fontWeight: s.fontWeight,
+                opacity: s.opacity,
+                display: s.display,
+                visibility: s.visibility
+              };
+            })
           )`,
           returnByValue: true,
         },
@@ -179,6 +213,14 @@ export async function fetchRenderedPage(
       /* malformed */
     }
 
+    let renderedStyles: RenderedStyle[] = [];
+    try {
+      const parsedStyles = JSON.parse(stylesEval?.result?.value || "[]");
+      if (Array.isArray(parsedStyles)) renderedStyles = parsedStyles;
+    } catch {
+      /* computed styles are optional; static analysis remains available */
+    }
+
     let baseUrl = pageUrl;
     const baseMatch = html.match(
       /<base\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i
@@ -191,7 +233,7 @@ export async function fetchRenderedPage(
       }
     }
 
-    return { html, title, links, baseUrl };
+    return { html, title, links, baseUrl, renderedStyles };
   } finally {
     clearTimeout(deadline);
     if (targetId) {

@@ -4,7 +4,7 @@ import {
   calculatePageScore,
   calculateOverallScore,
 } from "./analysis.ts";
-import { fetchRenderedPage } from "./browser.ts";
+import { fetchRenderedPage, type RenderedStyle } from "./browser.ts";
 import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
 
 // Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
@@ -397,7 +397,7 @@ async function runMultiPageScan(
 
     if (region) {
       try {
-        const advancedRows = analyzeAdvanced(pageData.html, region).map((f) => ({
+        const advancedRows = analyzeAdvanced(pageData.html, region, pageData.renderedStyles).map((f) => ({
           scan_id: scanId,
           page_id: pageRecord.id,
           region: f.region,
@@ -461,7 +461,7 @@ async function runMultiPageScan(
 
 // ─── Page fetching ───
 
-type PageData = { html: string; title: string; links: string[]; baseUrl: string };
+type PageData = { html: string; title: string; links: string[]; baseUrl: string; renderedStyles?: RenderedStyle[] };
 
 async function fetchPageWithRendering(url: string): Promise<PageData> {
   const browserWs = Deno.env.get("BROWSER_WS_ENDPOINT");
@@ -520,5 +520,5 @@ async function fetchPage(url: string): Promise<PageData> {
     try { baseUrl = new URL(baseMatch[1], url).toString(); } catch { /* keep page URL */ }
   }
 
-  return { html, title, links, baseUrl };
+  return { html, title, links, baseUrl, renderedStyles: [] };
 }

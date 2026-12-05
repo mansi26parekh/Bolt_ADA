@@ -68,6 +68,17 @@ const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "T
 // deno-lint-ignore no-explicit-any
 type El = any;
 
+export interface RenderedStyle {
+  color: string;
+  backgroundColor: string;
+  backgroundImage: string;
+  fontSize: string;
+  fontWeight: string;
+  opacity: string;
+  display: string;
+  visibility: string;
+}
+
 function styleOf(el: El): Record<string, string> {
   const out: Record<string, string> = {};
   const raw = el.getAttribute?.("style");
@@ -255,7 +266,8 @@ function checkTabindex(doc: El, emit: Emit) {
   if (count === 0) emit("positive_tabindex", "pass", "No positive tabindex values were found; focus follows the page order.");
 }
 
-// ── Color contrast (inline styles only, to avoid guessing stylesheet results) ──
+// ── Color contrast ──
+// Prefer computed browser styles; static HTML falls back to conservative inline analysis.
 
 const NAMED: Record<string, [number, number, number]> = {
   black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255],
@@ -300,6 +312,62 @@ export function contrastRatio(a: [number, number, number], b: [number, number, n
   const la = luminance(a);
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function renderedStyleMap(doc: El, styles: RenderedStyle[]): Map<El, RenderedStyle> {
+  const elements = Array.from(doc.querySelectorAll("body, body *")) as El[];
+  return new Map(elements.map((el, index) => [el, styles[index]]).filter((entry): entry is [El, RenderedStyle] => Boolean(entry[1])));
+}
+
+function blendColor(color: Color, background: [number, number, number]): [number, number, number] {
+  if (color.alpha >= 1) return color.rgb;
+  return [0, 1, 2].map((channel) => color.rgb[channel] * color.alpha + background[channel] * (1 - color.alpha)) as [number, number, number];
+}
+
+function renderedBackground(el: El, styles: Map<El, RenderedStyle>): [number, number, number] | null {
+  const layers: Color[] = [];
+  for (let node = el; node && node.tagName; node = node.parentElement) {
+    const style = styles.get(node);
+    if (!style) continue;
+    if (style.backgroundImage && style.backgroundImage !== "none") return null;
+    const color = parseColor(style.backgroundColor);
+    if (color && color !== "transparent" && color.alpha > 0) layers.push(color);
+  }
+
+  let background: [number, number, number] = [255, 255, 255];
+  for (let index = layers.length - 1; index >= 0; index--) {
+    background = blendColor(layers[index], background);
+  }
+  return background;
+}
+
+function renderedForeground(el: El, styles: Map<El, RenderedStyle>, background: [number, number, number]): [number, number, number] | null {
+  const style = styles.get(el);
+  if (!style) return null;
+  const color = parseColor(style.color);
+  if (!color || color === "transparent" || color.alpha <= 0) return null;
+  const opacity = Number.parseFloat(style.opacity);
+  if (!Number.isFinite(opacity) || opacity <= 0) return null;
+  return blendColor({ rgb: color.rgb, alpha: color.alpha * Math.min(opacity, 1) }, background);
+}
+
+function renderedTextSize(el: El, styles: Map<El, RenderedStyle>): boolean | null {
+  const style = styles.get(el);
+  if (!style) return null;
+  const px = Number.parseFloat(style.fontSize);
+  if (!Number.isFinite(px)) return null;
+  const weight = Number.parseInt(style.fontWeight, 10);
+  const bold = style.fontWeight === "bold" || weight >= 700 || /^(B|STRONG)$/.test(el.tagName.toUpperCase());
+  return px >= 24 || (bold && px >= 18.66);
+}
+
+function isRenderedHidden(el: El, styles: Map<El, RenderedStyle>): boolean {
+  for (let node = el; node && node.tagName; node = node.parentElement) {
+    const style = styles.get(node);
+    if (!style) continue;
+    if (style.display === "none" || style.visibility === "hidden" || Number.parseFloat(style.opacity) === 0) return true;
+  }
+  return false;
 }
 
 // Returns a known opaque color, or null when it cannot be determined from inline styles.
@@ -347,20 +415,21 @@ function hasOwnText(el: El): boolean {
   return false;
 }
 
-function checkContrast(doc: El, emit: Emit) {
+function checkContrast(doc: El, emit: Emit, renderedStyles?: RenderedStyle[]) {
+  const styles = renderedStyles && renderedStyles.length > 0 ? renderedStyleMap(doc, renderedStyles) : null;
   let textElements = 0;
   let measured = 0;
   let issues = 0;
   for (const el of Array.from(doc.querySelectorAll("body *")) as El[]) {
-    if (!hasOwnText(el) || isHidden(el)) continue;
+    if (!hasOwnText(el) || (styles ? isRenderedHidden(el, styles) : isHidden(el))) continue;
     if (el.hasAttribute("disabled") || el.closest("[aria-disabled=true]")) continue;
     textElements++;
-    const fg = inlineColor(el, "fg");
-    const bg = fg ? inlineColor(el, "bg") : null;
+    const bg = styles ? renderedBackground(el, styles) : inlineColor(el, "bg");
+    const fg = bg ? (styles ? renderedForeground(el, styles, bg) : inlineColor(el, "fg")) : null;
     if (!fg || !bg) continue;
     measured++;
     const ratio = contrastRatio(fg, bg);
-    const large = textSize(el);
+    const large = styles ? renderedTextSize(el, styles) : textSize(el);
     const shown = ratio.toFixed(2);
     if (ratio < 3) {
       issues++;
@@ -389,7 +458,7 @@ function checkContrast(doc: El, emit: Emit) {
   }
 }
 
-export function analyzeAdvanced(html: string, region: Region): AdvancedFinding[] {
+export function analyzeAdvanced(html: string, region: Region, renderedStyles?: RenderedStyle[]): AdvancedFinding[] {
   const { document } = parseHTML(html);
   const { framework, reference } = REGIONAL_FRAMEWORKS[region];
   const findings: AdvancedFinding[] = [];
@@ -414,7 +483,7 @@ export function analyzeAdvanced(html: string, region: Region): AdvancedFinding[]
     ["landmarks", checkLandmarks],
     ["table_headers", checkTables],
     ["positive_tabindex", checkTabindex],
-    ["color_contrast", checkContrast],
+    ["color_contrast", (doc, emit) => checkContrast(doc, emit, renderedStyles)],
   ];
   for (const [checkId, run] of runs) {
     try {

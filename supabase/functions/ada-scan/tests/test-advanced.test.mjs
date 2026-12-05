@@ -113,6 +113,51 @@ check("Disabled controls are exempt", run('<main style="background:#fff"><button
 check("Hidden text is ignored", run('<main style="background:#fff"><p style="color:#eee;display:none">Hidden</p><p style="color:#000">Shown</p></main>'), "color_contrast", ["pass"]);
 check("Transparent background falls through to ancestor", run('<main style="background:#000"><div style="background:transparent"><p style="color:#111">Dark</p></div></main>'), "color_contrast", ["finding"]);
 
+function renderedStyle(overrides = {}) {
+  return {
+    color: "rgb(0, 0, 0)",
+    backgroundColor: "rgba(0, 0, 0, 0)",
+    backgroundImage: "none",
+    fontSize: "16px",
+    fontWeight: "400",
+    opacity: "1",
+    display: "block",
+    visibility: "visible",
+    ...overrides,
+  };
+}
+
+const computedStyles = (mainStyle, textStyle) => [
+  renderedStyle(),
+  renderedStyle(mainStyle),
+  renderedStyle(textStyle),
+];
+
+check(
+  "Computed stylesheet colors pass without manual review",
+  analyzeAdvanced(page("<main><p>Styled text</p></main>"), "usa", computedStyles({ backgroundColor: "rgb(255, 255, 255)" }, { color: "rgb(0, 0, 0)" })),
+  "color_contrast",
+  ["pass"],
+);
+check(
+  "Computed stylesheet colors report confirmed low contrast",
+  analyzeAdvanced(page("<main><p>Muted text</p></main>"), "usa", computedStyles({ backgroundColor: "rgb(255, 255, 255)" }, { color: "rgb(119, 119, 119)", fontSize: "14px" })),
+  "color_contrast",
+  ["finding"],
+);
+check(
+  "Computed inherited background is measured",
+  analyzeAdvanced(page("<main><p>Inherited background</p></main>"), "usa", computedStyles({ backgroundColor: "rgb(255, 255, 255)" }, { color: "rgb(0, 0, 0)" })),
+  "color_contrast",
+  ["pass"],
+);
+check(
+  "Computed gradient remains manual review",
+  analyzeAdvanced(page("<main><p>Gradient text</p></main>"), "usa", computedStyles({ backgroundImage: "linear-gradient(rgb(255, 255, 255), rgb(0, 0, 0))" }, { color: "rgb(0, 0, 0)" })),
+  "color_contrast",
+  ["manual_review"],
+);
+
 // ── Robustness ──
 console.log("\n── Robustness ──");
 {
