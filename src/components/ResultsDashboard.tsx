@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   XCircle,
   ScanSearch,
+  Scale,
   Download,
   Wrench,
   Share2,
@@ -106,7 +107,7 @@ interface ResultsDashboardProps {
 }
 
 type ImpactLevel = "critical" | "serious" | "moderate" | "minor";
-type Tab = "pages";
+type Tab = "pages" | "regional";
 
 const FIX_RECOMMENDATIONS: Record<string, string> = {
   "image-alt":
@@ -192,6 +193,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
 
 
   const { scan, pages, results } = scanData;
+  const isRegionalScan = scan.scan_mode === "regional";
 
   const violationsByImpact = useMemo(() => {
     const counts: Record<ImpactLevel, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
@@ -400,9 +402,9 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
             <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" data-tour="page-filter">
               <button
-                onClick={() => setPageFilter("all")}
+                onClick={() => { setActiveTab("pages"); setPageFilter("all"); }}
                 className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                  pageFilter === "all"
+                  activeTab === "pages" && pageFilter === "all"
                     ? "bg-slate-700 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
@@ -410,15 +412,29 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                 All Pages
               </button>
               <button
-                onClick={() => setPageFilter("affected")}
+                onClick={() => { setActiveTab("pages"); setPageFilter("affected"); }}
                 className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                  pageFilter === "affected"
+                  activeTab === "pages" && pageFilter === "affected"
                     ? "bg-red-500/20 text-red-300 border border-red-500/30 shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 Affected Pages
               </button>
+              {isRegionalScan && (
+                <button
+                  onClick={() => setActiveTab("regional")}
+                  aria-pressed={activeTab === "regional"}
+                  className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all flex items-center gap-1.5 ${
+                    activeTab === "regional"
+                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Scale className="w-3.5 h-3.5" />
+                  Regional Compliance
+                </button>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -476,7 +492,10 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
             </div>
             </div>
           </div>
-          <div className="space-y-2" data-tour="pages-list">
+          {isRegionalScan && activeTab === "regional" ? (
+            <AdvancedFindingsPanel scanData={scanData} />
+          ) : (
+            <div className="space-y-2" data-tour="pages-list">
             {pages.filter((page) => pageFilter === "affected" ? page.violation_count > 0 : true).map((page) => {
               const pageViolations = results.filter((r) => r.page_id === page.id);
               const isExpanded = expandedPage === page.id;
@@ -717,9 +736,9 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
-        {scanData.scan.scan_mode === "regional" && <AdvancedFindingsPanel scanData={scanData} />}
       </div>
     </div>
     </>
