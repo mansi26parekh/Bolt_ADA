@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, AlertTriangle, ShieldAlert, Eye, ChevronDown, Scale, Info } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ShieldAlert, Eye, ChevronDown, Scale, Info, ExternalLink } from "lucide-react";
 import type { AdvancedCheck, AdvancedFinding, AdvancedStatus, ScanData } from "../lib/types";
 import { REGIONS } from "../lib/regions";
 
@@ -131,10 +131,21 @@ export function AdvancedFindingsPanel({ scanData }: { scanData: ScanData }) {
                             <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
                               <s.icon className="w-3 h-3" />{s.label}
                             </span>
-                            {page && <span className="text-xs text-slate-400 truncate max-w-full" title={page.url}>{page.title || page.url}</span>}
+                            {page && (
+                              <a
+                                href={page.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-sky-300 hover:text-sky-200 hover:underline"
+                                title={`Open ${page.url}`}
+                              >
+                                <span className="truncate">{page.title || page.url}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                            )}
                           </div>
                           <p className="text-sm text-slate-200 leading-relaxed">{f.message}</p>
-                          {f.selector && <p className="text-xs text-slate-500 font-mono break-all">{f.selector}</p>}
+                          {f.selector && <p className="text-xs text-slate-500 font-mono break-all">Target: {f.selector}</p>}
                           {f.element && (
                             <pre className="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all"><code>{f.element}</code></pre>
                           )}

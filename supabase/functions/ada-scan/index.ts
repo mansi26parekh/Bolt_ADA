@@ -5,7 +5,7 @@ import {
   calculateOverallScore,
 } from "./analysis.ts";
 import { fetchRenderedPage, type RenderedStyle } from "./browser.ts";
-import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
+import { analyzeAdvanced, inferRenderedStyles, isRegion, type Region } from "./advanced.ts";
 
 // Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
 const OPEN_ACCESS = true;
@@ -333,7 +333,7 @@ async function runMultiPageScan(
       .select("id")
       .single();
 
-    let pageData: { html: string; title: string; links: string[]; baseUrl: string };
+    let pageData: { html: string; title: string; links: string[]; baseUrl: string; renderedStyles: RenderedStyle[] };
     try {
       pageData = await fetchPageWithRendering(url);
     } catch (err) {
@@ -475,6 +475,41 @@ async function fetchPageWithRendering(url: string): Promise<PageData> {
   return fetchPage(url);
 }
 
+async function fetchStylesheets(html: string, pageUrl: string): Promise<string[]> {
+  const hrefs: string[] = [];
+  const linkPattern = /<link\b[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = linkPattern.exec(html)) !== null) {
+    const tag = match[0];
+    if (!/\brel\s*=\s*["'][^"']*stylesheet[^"']*["']/i.test(tag)) continue;
+    const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (!href) continue;
+    try {
+      const resolved = new URL(href, pageUrl);
+      if (["http:", "https:"].includes(resolved.protocol)) hrefs.push(resolved.toString());
+    } catch {
+      /* Ignore malformed stylesheet URLs. */
+    }
+  }
+
+  const stylesheets: string[] = [];
+  for (const href of [...new Set(hrefs)].slice(0, 20)) {
+    try {
+      const response = await fetch(href, {
+        signal: AbortSignal.timeout(5000),
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; ADA-Scanner/2.0)", Accept: "text/css,*/*;q=0.1" },
+        redirect: "follow",
+      });
+      if (!response.ok) continue;
+      const css = await response.text();
+      if (css) stylesheets.push(css.slice(0, 1_000_000));
+    } catch {
+      /* A page can still be analyzed using inline styles and embedded CSS. */
+    }
+  }
+  return stylesheets;
+}
+
 async function fetchPage(url: string): Promise<PageData> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -520,5 +555,6 @@ async function fetchPage(url: string): Promise<PageData> {
     try { baseUrl = new URL(baseMatch[1], url).toString(); } catch { /* keep page URL */ }
   }
 
-  return { html, title, links, baseUrl, renderedStyles: [] };
+  const stylesheets = await fetchStylesheets(html, baseUrl);
+  return { html, title, links, baseUrl, renderedStyles: inferRenderedStyles(html, stylesheets) };
 }

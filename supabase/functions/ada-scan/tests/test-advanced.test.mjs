@@ -4,7 +4,7 @@
 // Run:  node --experimental-strip-types --import ./scripts/test-resolver-register.js \
 //         supabase/functions/ada-scan/tests/test-advanced.test.mjs
 
-import { analyzeAdvanced, contrastRatio, isRegion, REGIONAL_FRAMEWORKS } from "../advanced.ts";
+import { analyzeAdvanced, contrastRatio, inferRenderedStyles, isRegion, REGIONAL_FRAMEWORKS } from "../advanced.ts";
 
 let total = 0;
 let passed = 0;
@@ -138,6 +138,16 @@ check(
   analyzeAdvanced(page("<main><p>Styled text</p></main>"), "usa", computedStyles({ backgroundColor: "rgb(255, 255, 255)" }, { color: "rgb(0, 0, 0)" })),
   "color_contrast",
   ["pass"],
+);
+check(
+  "Static stylesheet colors are measured when browser rendering is unavailable",
+  analyzeAdvanced(
+    page("<style>.surface { background: #fff; } .muted { color: #777; font-size: 14px; }</style><main class=\"surface\"><p class=\"muted\">Muted text</p></main>"),
+    "usa",
+    inferRenderedStyles(page("<style>.surface { background: #fff; } .muted { color: #777; font-size: 14px; }</style><main class=\"surface\"><p class=\"muted\">Muted text</p></main>")),
+  ),
+  "color_contrast",
+  ["finding"],
 );
 check(
   "Computed stylesheet colors report confirmed low contrast",

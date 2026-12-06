@@ -194,6 +194,15 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
 
   const { scan, pages, results } = scanData;
   const isRegionalScan = scan.scan_mode === "regional";
+  const advancedAffectedPageIds = useMemo(
+    () => new Set((scanData.advanced ?? []).filter((finding) => finding.status !== "pass").map((finding) => finding.page_id)),
+    [scanData.advanced],
+  );
+
+  useEffect(() => {
+    setActiveTab("pages");
+    setPageFilter("all");
+  }, [scan.id]);
 
   const violationsByImpact = useMemo(() => {
     const counts: Record<ImpactLevel, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
@@ -400,10 +409,13 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
         {/* ── Pages list ── */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" data-tour="page-filter">
+            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" data-tour="page-filter" role="tablist" aria-label="Report sections">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "pages" && pageFilter === "all"}
                 onClick={() => { setActiveTab("pages"); setPageFilter("all"); }}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
+                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${ 
                   activeTab === "pages" && pageFilter === "all"
                     ? "bg-slate-700 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
@@ -412,8 +424,11 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                 All Pages
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "pages" && pageFilter === "affected"}
                 onClick={() => { setActiveTab("pages"); setPageFilter("affected"); }}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
+                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${ 
                   activeTab === "pages" && pageFilter === "affected"
                     ? "bg-red-500/20 text-red-300 border border-red-500/30 shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
@@ -423,9 +438,11 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
               </button>
               {isRegionalScan && (
                 <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "regional"}
                   onClick={() => setActiveTab("regional")}
-                  aria-pressed={activeTab === "regional"}
-                  className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all flex items-center gap-1.5 ${ 
                     activeTab === "regional"
                       ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-sm"
                       : "text-slate-400 hover:text-slate-200"
@@ -496,7 +513,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
             <AdvancedFindingsPanel scanData={scanData} />
           ) : (
             <div className="space-y-2" data-tour="pages-list">
-            {pages.filter((page) => pageFilter === "affected" ? page.violation_count > 0 : true).map((page) => {
+            {pages.filter((page) => pageFilter === "affected" ? page.violation_count > 0 || (isRegionalScan && advancedAffectedPageIds.has(page.id)) : true).map((page) => {
               const pageViolations = results.filter((r) => r.page_id === page.id);
               const isExpanded = expandedPage === page.id;
               return (

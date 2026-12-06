@@ -79,6 +79,144 @@ export interface RenderedStyle {
   visibility: string;
 }
 
+const RENDERED_PROPERTIES = [
+  "color",
+  "background-color",
+  "background-image",
+  "font-size",
+  "font-weight",
+  "opacity",
+  "display",
+  "visibility",
+] as const;
+
+type CssDeclaration = Record<string, string>;
+
+type CssValue = { value: string; specificity: number; order: number };
+
+function parseDeclarations(raw: string): CssDeclaration {
+  const declarations: CssDeclaration = {};
+  for (const declaration of raw.split(";")) {
+    const separator = declaration.indexOf(":");
+    if (separator < 0) continue;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const value = declaration.slice(separator + 1).replace(/!important/gi, "").trim();
+    if (property && value) declarations[property] = value;
+  }
+  return declarations;
+}
+
+function cssSpecificity(selector: string): number {
+  const ids = (selector.match(/#[\w-]+/g) || []).length;
+  const classes = (selector.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) || []).length;
+  const withoutAttributes = selector.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|:{1,2}[\w-]+(?:\([^)]*\))?/g, " ");
+  const elements = (withoutAttributes.match(/(?:^|[ >+~])([a-zA-Z][\w-]*)/g) || []).length;
+  return ids * 10000 + classes * 100 + elements;
+}
+
+function parseStylesheet(css: string): Array<{ selector: string; declarations: CssDeclaration; specificity: number; order: number }> {
+  const rules: Array<{ selector: string; declarations: CssDeclaration; specificity: number; order: number }> = [];
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
+  let match: RegExpExecArray | null;
+  let order = 0;
+  while ((match = rulePattern.exec(source)) !== null) {
+    const prelude = match[1].trim();
+    if (!prelude || prelude.startsWith("@")) continue;
+    const declarations = parseDeclarations(match[2]);
+    for (const selector of prelude.split(",")) {
+      const cleanSelector = selector.trim();
+      if (!cleanSelector || /:(?:hover|focus|active|visited|before|after|first-letter|first-line)\b/i.test(cleanSelector)) continue;
+      rules.push({ selector: cleanSelector, declarations, specificity: cssSpecificity(cleanSelector), order: order++ });
+    }
+  }
+  return rules;
+}
+
+function defaultDisplay(tagName: string): string {
+  return new Set(["ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "DIV", "DL", "FIELDSET", "FIGCAPTION", "FIGURE", "FOOTER", "FORM", "H1", "H2", "H3", "H4", "H5", "H6", "HEADER", "HR", "LI", "MAIN", "NAV", "OL", "P", "PRE", "SECTION", "TABLE", "UL"]).has(tagName) ? "block" : "inline";
+}
+
+function normalizeCssDeclarations(declarations: CssDeclaration): CssDeclaration {
+  const normalized = { ...declarations };
+  const background = normalized.background;
+  if (background) {
+    if (!normalized["background-image"] && /(?:gradient|url\s*\()/i.test(background)) normalized["background-image"] = background.match(/(?:linear|radial|conic)-gradient\([^)]*\)|url\s*\([^)]*\)/i)?.[0] || "none";
+    if (!normalized["background-color"]) {
+      const colorToken = background.split(/\s+/).find((token) => parseColor(token));
+      if (colorToken) normalized["background-color"] = colorToken;
+    }
+  }
+  return normalized;
+}
+
+export function inferRenderedStyles(html: string, stylesheets: string[] = []): RenderedStyle[] {
+  const { document } = parseHTML(html);
+  const elements = Array.from(document.querySelectorAll("body, body *")) as El[];
+  const cascades = new Map<El, Map<string, CssValue>>();
+  const apply = (el: El, declarations: CssDeclaration, specificity: number, order: number) => {
+    const cascade = cascades.get(el) || new Map<string, CssValue>();
+    for (const [property, value] of Object.entries(normalizeCssDeclarations(declarations))) {
+      if (!RENDERED_PROPERTIES.includes(property as typeof RENDERED_PROPERTIES[number])) continue;
+      const current = cascade.get(property);
+      if (!current || specificity > current.specificity || (specificity === current.specificity && order >= current.order)) {
+        cascade.set(property, { value, specificity, order });
+      }
+    }
+    cascades.set(el, cascade);
+  };
+
+  const cssSources = [
+    ...Array.from(document.querySelectorAll("style"))
+      .map((style: El) => style.textContent || "")
+      .filter(Boolean),
+    ...stylesheets,
+  ];
+  let order = 0;
+  for (const css of cssSources) {
+    for (const rule of parseStylesheet(css)) {
+      try {
+        for (const el of Array.from(document.querySelectorAll(rule.selector)) as El[]) {
+          apply(el, rule.declarations, rule.specificity, order + rule.order);
+        }
+      } catch {
+        // Ignore selectors unsupported by the static DOM parser.
+      }
+    }
+    order += 100000;
+  }
+
+  const output: RenderedStyle[] = [];
+  for (const el of elements) {
+    const cascade = cascades.get(el) || new Map<string, CssValue>();
+    const inline = normalizeCssDeclarations(styleOf(el));
+    for (const [property, value] of Object.entries(inline)) apply(el, { [property]: value }, 1000000, order++);
+    const current = cascades.get(el) || cascade;
+    const inherited = (property: string, fallback: string): string => {
+      const own = current.get(property)?.value;
+      if (own) return own;
+      let parent = el.parentElement;
+      while (parent) {
+        const parentValue = cascades.get(parent)?.get(property)?.value;
+        if (parentValue) return parentValue;
+        parent = parent.parentElement;
+      }
+      return fallback;
+    };
+    output.push({
+      color: inherited("color", "rgb(0, 0, 0)"),
+      backgroundColor: current.get("background-color")?.value || "rgba(0, 0, 0, 0)",
+      backgroundImage: current.get("background-image")?.value || "none",
+      fontSize: inherited("font-size", "16px"),
+      fontWeight: inherited("font-weight", "400"),
+      opacity: current.get("opacity")?.value || "1",
+      display: current.get("display")?.value || defaultDisplay(el.tagName.toUpperCase()),
+      visibility: inherited("visibility", "visible"),
+    });
+  }
+  return output;
+}
+
 function styleOf(el: El): Record<string, string> {
   const out: Record<string, string> = {};
   const raw = el.getAttribute?.("style");
@@ -346,8 +484,12 @@ function renderedForeground(el: El, styles: Map<El, RenderedStyle>, background: 
   if (!style) return null;
   const color = parseColor(style.color);
   if (!color || color === "transparent" || color.alpha <= 0) return null;
-  const opacity = Number.parseFloat(style.opacity);
-  if (!Number.isFinite(opacity) || opacity <= 0) return null;
+  let opacity = 1;
+  for (let node = el; node && node.tagName; node = node.parentElement) {
+    const value = Number.parseFloat(styles.get(node)?.opacity || "1");
+    if (!Number.isFinite(value) || value <= 0) return null;
+    opacity *= Math.min(value, 1);
+  }
   return blendColor({ rgb: color.rgb, alpha: color.alpha * Math.min(opacity, 1) }, background);
 }
 
