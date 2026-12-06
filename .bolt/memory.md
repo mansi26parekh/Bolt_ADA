@@ -14,27 +14,28 @@
 ## Visual design & UX direction
 
 - Landing page (`landingpage.tsx`) with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
-- Report page shows standard WAVE results; Missing Alt Text and Broken ARIA References display within those normal results.
 - Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation — each tab shows only its own results:
   - All Pages: every scanned page, standard results only.
   - Affected Pages: only pages with problems; expanded page shows regional issues (labeled) beneath standard results.
-  - Regional Compliance: only regional checks; severity cards hidden on this tab to avoid mixing.
-- Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; show clear "nothing found" empty state.
-- Every regional finding includes a clickable link to the affected page so users can jump to it.
-- Sidebar has an account section; Sign Up button and account section hidden while auth is off.
+  - Regional Compliance: only regional checks; severity cards hidden on this tab.
+- Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; clear "nothing found" empty state.
+- Every regional finding includes a clickable link to the affected page.
+- Sidebar account section and Sign Up button hidden while auth is off.
 - Keep section copy/layout stable when adding features; don't restructure unrelated sections.
 
 ## Decisions, constraints & rationale
 
-- Tech stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React; no extra UI/icon packages unless requested (per `.bolt/prompt`).
-- Missing Alt Text and Broken ARIA References moved into normal WAVE results, reversing earlier standalone "Supplementary Findings" approach; Advanced Accessibility regional checks stay the original six and must not be extended.
-- Auth/signup disabled for now; to be re-enabled later as a quick switch once user gets manager approval.
-- All projects/history are shared across visitors; anyone can rename/delete projects — accepted trade-off until accounts return.
-- Color Contrast detector measures real rendered colors: computed colors/backgrounds/text sizes per visible element, true WCAG ratios (alpha blending; 3:1 for large text), fallback coverage for embedded stylesheets, linked CSS files, and CSS variables. Manual review reserved only for unmeasurable cases (gradient/image backgrounds, undeterminable colors). Reusable skill at `.bolt/skills/color-contrast-audit/SKILL.md`.
-- Contrast work verified: 63/63 regional tests, full scanner test suites pass, type check clean, build succeeds, scanner deployed live.
-- Color contrast changes are complete and live in the scanner — no further scanner-side work needed; only new scans use corrected findings (existing reports keep stored legacy results, communicated to user).
-- Tab isolation fix implemented: strict per-tab result display, no cross-tab mixing; verified via build + code review only (no interactive click-through testing available — should be user-verified in preview).
-- "Failed to fetch" after redeploy was the preview browser briefly failing to reach the server; server CORS/headers are correct.
+- Tech stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React; no extra packages unless requested (per `.bolt/prompt`).
+- Missing Alt Text and Broken ARIA References live in normal WAVE results; regional checks stay the original six and must not be extended.
+- Auth/signup disabled pending manager approval; all projects/history shared across visitors — accepted trade-off until accounts return.
+- Color Contrast: reusable skill at `.bolt/skills/color-contrast-audit/SKILL.md`; measures real rendered colors (computed colors/backgrounds/text sizes, alpha blending, 3:1 large text, CSS variable/fallback coverage). Earlier contrast work verified (63/63 regional tests, build clean, deployed).
+- User requested installing `wcag-contrast` and creating `src/utils/contrastChecker.ts` (hex/RGB/HSL in, AA Normal 4.5, AA Large 3.0, AAA Normal 7.0, Non-Text UI 3.0 results out) for all contrast checks. Key findings communicated before install:
+  - Contrast math in the scanner is already correct and matches this package; the failure is upstream — color extraction (HSL/newer formats, background images/overlays, unmatched styles) causing "Manual Review Required" and false "1.00:1" results.
+  - Utility in app's `src/utils` can't serve the scanning server directly; scanner needs the same package/logic to stay consistent.
+  - `wcag-contrast` only handles hex/RGB; HSL support to be added manually in the utility file.
+  - Proposed plan: install package + create file + scanner fixes (HSL/modern color parsing, diagnose missing browser-based color reading, stop reporting guessed 1.00:1 as confirmed problem). Awaiting user approval; nothing installed or changed yet.
+- New scans required to see corrected contrast findings; existing reports keep stored legacy results (communicated to user).
+- "Failed to fetch" after redeploy was preview-browser transient; server CORS/headers correct.
 - Test data used for verification is removed afterward; re-check updated JSX sections after edits.
 
 ## Open questions & assumptions
@@ -42,5 +43,6 @@
 - Whether other pages beyond the landing page exist is unknown.
 - Sign-up re-enable timing depends on manager approval.
 - Migration plan for shared projects once accounts return is undefined.
-- Whether old stored reports need retroactive re-scan or can stay with legacy results (assumed: stay legacy, user runs new scans).
-- Tab isolation behavior needs user confirmation in the live preview (only code-level verification done).
+- Old stored reports stay with legacy results; assumed no retroactive re-scan needed.
+- Tab isolation behavior needs user confirmation in the live preview (code-level verification only).
+- User approval pending for: wcag-contrast install, `src/utils/contrastChecker.ts`, and scanner color-extraction fixes.
