@@ -29,7 +29,7 @@ export const landingTourSteps: TourStep[] = [
   {
     selector: "[data-tour='features-section']",
     title: "What We Check",
-    body: "ADA Scanner covers image alt text, form labels, heading hierarchy, color contrast, ARIA validity, and many more WCAG success criteria — all in one scan.",
+    body: "ADA Scanner covers image alt text, form labels, heading hierarchy, ARIA validity, and many more WCAG success criteria — all in one scan.",
     placement: "top",
   },
   {

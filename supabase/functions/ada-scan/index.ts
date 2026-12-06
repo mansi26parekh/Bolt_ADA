@@ -4,8 +4,8 @@ import {
   calculatePageScore,
   calculateOverallScore,
 } from "./analysis.ts";
-import { fetchRenderedPage, type RenderedStyle } from "./browser.ts";
-import { analyzeAdvanced, inferRenderedStyles, isRegion, type Region } from "./advanced.ts";
+import { fetchRenderedPage } from "./browser.ts";
+import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
 
 // Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
 const OPEN_ACCESS = true;
@@ -82,6 +82,8 @@ Deno.serve(async (req: Request) => {
         while (true) {
           const { data: batch } = await supabase
             .from("advanced_findings").select("*").eq("scan_id", scanId)
+            // Color contrast was retired from the advanced checks; hide rows stored by older scans.
+            .neq("check_id", "color_contrast")
             .order("created_at", { ascending: true })
             .range(advOffset, advOffset + 999);
           if (!batch || batch.length === 0) break;
@@ -333,7 +335,7 @@ async function runMultiPageScan(
       .select("id")
       .single();
 
-    let pageData: { html: string; title: string; links: string[]; baseUrl: string; renderedStyles: RenderedStyle[] };
+    let pageData: PageData;
     try {
       pageData = await fetchPageWithRendering(url);
     } catch (err) {
@@ -397,7 +399,7 @@ async function runMultiPageScan(
 
     if (region) {
       try {
-        const advancedRows = analyzeAdvanced(pageData.html, region, pageData.renderedStyles).map((f) => ({
+        const advancedRows = analyzeAdvanced(pageData.html, region).map((f) => ({
           scan_id: scanId,
           page_id: pageRecord.id,
           region: f.region,
@@ -461,7 +463,7 @@ async function runMultiPageScan(
 
 // ─── Page fetching ───
 
-type PageData = { html: string; title: string; links: string[]; baseUrl: string; renderedStyles?: RenderedStyle[] };
+type PageData = { html: string; title: string; links: string[]; baseUrl: string };
 
 async function fetchPageWithRendering(url: string): Promise<PageData> {
   const browserWs = Deno.env.get("BROWSER_WS_ENDPOINT");
@@ -473,41 +475,6 @@ async function fetchPageWithRendering(url: string): Promise<PageData> {
     }
   }
   return fetchPage(url);
-}
-
-async function fetchStylesheets(html: string, pageUrl: string): Promise<string[]> {
-  const hrefs: string[] = [];
-  const linkPattern = /<link\b[^>]*>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = linkPattern.exec(html)) !== null) {
-    const tag = match[0];
-    if (!/\brel\s*=\s*["'][^"']*stylesheet[^"']*["']/i.test(tag)) continue;
-    const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
-    if (!href) continue;
-    try {
-      const resolved = new URL(href, pageUrl);
-      if (["http:", "https:"].includes(resolved.protocol)) hrefs.push(resolved.toString());
-    } catch {
-      /* Ignore malformed stylesheet URLs. */
-    }
-  }
-
-  const stylesheets: string[] = [];
-  for (const href of [...new Set(hrefs)].slice(0, 20)) {
-    try {
-      const response = await fetch(href, {
-        signal: AbortSignal.timeout(5000),
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; ADA-Scanner/2.0)", Accept: "text/css,*/*;q=0.1" },
-        redirect: "follow",
-      });
-      if (!response.ok) continue;
-      const css = await response.text();
-      if (css) stylesheets.push(css.slice(0, 1_000_000));
-    } catch {
-      /* A page can still be analyzed using inline styles and embedded CSS. */
-    }
-  }
-  return stylesheets;
 }
 
 async function fetchPage(url: string): Promise<PageData> {
@@ -555,6 +522,5 @@ async function fetchPage(url: string): Promise<PageData> {
     try { baseUrl = new URL(baseMatch[1], url).toString(); } catch { /* keep page URL */ }
   }
 
-  const stylesheets = await fetchStylesheets(html, baseUrl);
-  return { html, title, links, baseUrl, renderedStyles: inferRenderedStyles(html, stylesheets) };
+  return { html, title, links, baseUrl };
 }

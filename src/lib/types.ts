@@ -22,7 +22,7 @@ export interface ScanOptions {
 }
 
 export type AdvancedStatus = "pass" | "finding" | "potential_risk" | "manual_review";
-export type AdvancedCheck = "duplicate_ids" | "heading_structure" | "landmarks" | "table_headers" | "positive_tabindex" | "color_contrast";
+export type AdvancedCheck = "duplicate_ids" | "heading_structure" | "landmarks" | "table_headers" | "positive_tabindex";
 
 export interface AdvancedFinding {
   id: string;
