@@ -2,16 +2,9 @@
 // Connects to a remote Chrome/Chromium instance via WebSocket (e.g. Browserless),
 // navigates to the target URL, waits for JS execution, and returns the live DOM.
 
-export interface RenderedStyle {
-  color: string;
-  backgroundColor: string;
-  backgroundImage: string;
-  fontSize: string;
-  fontWeight: string;
-  opacity: string;
-  display: string;
-  visibility: string;
-}
+import type { RenderedStyle } from "./advanced.ts";
+
+export type { RenderedStyle };
 
 export interface PageContent {
   html: string;
@@ -173,10 +166,20 @@ export async function fetchRenderedPage(
       send(
         "Runtime.evaluate",
         {
-          expression: `JSON.stringify(
-            Array.from(document.querySelectorAll('body, body *')).map(function(el){
+          expression: `JSON.stringify((function(){
+            var root = getComputedStyle(document.documentElement);
+            var canvas = root.backgroundImage && root.backgroundImage !== 'none' ? 'image' : root.backgroundColor;
+            function overlay(el, pseudo){
+              var p = getComputedStyle(el, pseudo);
+              if (!p.content || p.content === 'none' || p.content === 'normal') return false;
+              if (p.position !== 'absolute' && p.position !== 'fixed') return false;
+              if (p.display === 'none' || p.visibility === 'hidden' || p.opacity === '0') return false;
+              return (p.backgroundImage && p.backgroundImage !== 'none') ||
+                (p.backgroundColor !== 'transparent' && !/^rgba\\([^)]*,\\s*0\\)$/.test(p.backgroundColor));
+            }
+            return Array.from(document.querySelectorAll('body, body *')).map(function(el){
               var s = getComputedStyle(el);
-              return {
+              var out = {
                 color: s.color,
                 backgroundColor: s.backgroundColor,
                 backgroundImage: s.backgroundImage,
@@ -184,10 +187,14 @@ export async function fetchRenderedPage(
                 fontWeight: s.fontWeight,
                 opacity: s.opacity,
                 display: s.display,
-                visibility: s.visibility
+                visibility: s.visibility,
+                position: s.position
               };
-            })
-          )`,
+              if (overlay(el, '::before') || overlay(el, '::after')) out.overlay = true;
+              if (el === document.body) out.canvasBackground = canvas;
+              return out;
+            });
+          })())`,
           returnByValue: true,
         },
         sid

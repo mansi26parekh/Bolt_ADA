@@ -2,6 +2,7 @@
 // Fully independent of the WAVE engine in analysis.ts: it never reads, alters or
 // re-scores WAVE results. Outcomes are technical indicators, not legal determinations.
 import { parseHTML } from "npm:linkedom@0.18.13";
+import { blendColor, type Color, contrastRatio, parseColor, type RGB, shorthandColor } from "./colors.ts";
 
 export type Region = "usa" | "uk" | "eu" | "canada";
 export type AdvancedStatus = "pass" | "finding" | "potential_risk" | "manual_review";
@@ -77,9 +78,15 @@ export interface RenderedStyle {
   opacity: string;
   display: string;
   visibility: string;
+  position?: string;
+  // Set when a ::before/::after layer with its own background is painted over the element.
+  overlay?: boolean;
+  // Background of the <html> element, recorded on the <body> entry only.
+  canvasBackground?: string;
 }
 
 const RENDERED_PROPERTIES = [
+  "position",
   "color",
   "background-color",
   "background-image",
@@ -144,7 +151,7 @@ function normalizeCssDeclarations(declarations: CssDeclaration): CssDeclaration 
   if (background) {
     if (!normalized["background-image"] && /(?:gradient|url\s*\()/i.test(background)) normalized["background-image"] = background.match(/(?:linear|radial|conic)-gradient\([^)]*\)|url\s*\([^)]*\)/i)?.[0] || "none";
     if (!normalized["background-color"]) {
-      const colorToken = background.split(/\s+/).find((token) => parseColor(token));
+      const colorToken = shorthandColor(background);
       if (colorToken) normalized["background-color"] = colorToken;
     }
   }
@@ -198,6 +205,14 @@ export function inferRenderedStyles(html: string, stylesheets: string[] = []): R
     return fallback?.trim() || "";
   });
 
+  const canvasBackground = (root: El): string | undefined => {
+    const cascade = cascades.get(root);
+    const background = cascade?.get("background-color")?.value ?? cascade?.get("background")?.value;
+    if (!background) return undefined;
+    const resolved = resolveValue(root, background);
+    return normalizeCssDeclarations({ background: resolved })["background-color"] ?? resolved;
+  };
+
   const output: RenderedStyle[] = [];
   for (const el of elements) {
     const cascade = cascades.get(el) || new Map<string, CssValue>();
@@ -230,6 +245,8 @@ export function inferRenderedStyles(html: string, stylesheets: string[] = []): R
       opacity: valueOf("opacity") || "1",
       display: valueOf("display") || defaultDisplay(el.tagName.toUpperCase()),
       visibility: inherited("visibility", "visible"),
+      position: valueOf("position") || "static",
+      ...(el.tagName.toUpperCase() === "BODY" ? { canvasBackground: canvasBackground(document.documentElement) } : {}),
     });
   }
   return output;
@@ -425,79 +442,51 @@ function checkTabindex(doc: El, emit: Emit) {
 // ── Color contrast ──
 // Prefer computed browser styles; static HTML falls back to conservative inline analysis.
 
-const NAMED: Record<string, [number, number, number]> = {
-  black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255],
-  gray: [128, 128, 128], grey: [128, 128, 128], silver: [192, 192, 192], yellow: [255, 255, 0],
-  orange: [255, 165, 0], navy: [0, 0, 128], maroon: [128, 0, 0], teal: [0, 128, 128], lime: [0, 255, 0],
-  aqua: [0, 255, 255], olive: [128, 128, 0], lightgray: [211, 211, 211], lightgrey: [211, 211, 211],
-  darkgray: [169, 169, 169], darkgrey: [169, 169, 169],
-};
+const MEDIA_SELECTOR = "img, picture, video, canvas, iframe, object, embed";
 
-type Color = { rgb: [number, number, number]; alpha: number };
-
-export function parseColor(value: string | undefined): Color | null | "transparent" {
-  if (!value) return null;
-  const v = value.trim().toLowerCase();
-  if (v === "transparent") return "transparent";
-  if (NAMED[v]) return { rgb: NAMED[v], alpha: 1 };
-  let m = /^#([0-9a-f]{3,8})$/.exec(v);
-  if (m) {
-    let h = m[1];
-    if (h.length === 3 || h.length === 4) h = h.split("").map((c) => c + c).join("");
-    if (h.length !== 6 && h.length !== 8) return null;
-    const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
-    return { rgb: [n(0), n(2), n(4)], alpha: h.length === 8 ? n(6) / 255 : 1 };
-  }
-  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(v);
-  if (m) {
-    const a = m[4] === undefined ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], alpha: a };
-  }
-  return null;
-}
-
-function luminance([r, g, b]: [number, number, number]): number {
-  const ch = (c: number) => {
-    const s = Math.min(255, Math.max(0, c)) / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
-}
-
-export function contrastRatio(a: [number, number, number], b: [number, number, number]): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
+type Background =
+  | { rgb: RGB; chain: El[] }
+  | { unresolved: "image" | "color" };
 
 function renderedStyleMap(doc: El, styles: RenderedStyle[]): Map<El, RenderedStyle> {
   const elements = Array.from(doc.querySelectorAll("body, body *")) as El[];
   return new Map(elements.map((el, index) => [el, styles[index]]).filter((entry): entry is [El, RenderedStyle] => Boolean(entry[1])));
 }
 
-function blendColor(color: Color, background: [number, number, number]): [number, number, number] {
-  if (color.alpha >= 1) return color.rgb;
-  return [0, 1, 2].map((channel) => color.rgb[channel] * color.alpha + background[channel] * (1 - color.alpha)) as [number, number, number];
-}
-
-function renderedBackground(el: El, styles: Map<El, RenderedStyle>): [number, number, number] | null {
+// Walks up from the text element, compositing translucent layers until the first opaque background.
+function renderedBackground(el: El, styles: Map<El, RenderedStyle>): Background {
   const layers: Color[] = [];
+  const chain: El[] = [];
+  let canvas: string | undefined;
   for (let node = el; node && node.tagName; node = node.parentElement) {
     const style = styles.get(node);
     if (!style) continue;
-    if (style.backgroundImage && style.backgroundImage !== "none") return null;
+    chain.push(node);
+    if (style.canvasBackground) canvas = style.canvasBackground;
+    if (style.backgroundImage && style.backgroundImage !== "none") return { unresolved: "image" };
     const color = parseColor(style.backgroundColor);
-    if (color && color !== "transparent" && color.alpha > 0) layers.push(color);
+    if (color === null) {
+      if (style.backgroundColor) return { unresolved: "color" };
+      continue;
+    }
+    if (color === "transparent" || color.alpha <= 0) continue;
+    layers.push(color);
+    if (color.alpha >= 1) break;
   }
 
-  let background: [number, number, number] = [255, 255, 255];
+  let background: RGB = [255, 255, 255];
+  if (layers.length === 0 || layers[layers.length - 1].alpha < 1) {
+    const root = canvas ? parseColor(canvas) : "transparent";
+    if (root === null) return { unresolved: "color" };
+    if (root !== "transparent") background = blendColor(root, background);
+  }
   for (let index = layers.length - 1; index >= 0; index--) {
     background = blendColor(layers[index], background);
   }
-  return background;
+  return { rgb: background, chain };
 }
 
-function renderedForeground(el: El, styles: Map<El, RenderedStyle>, background: [number, number, number]): [number, number, number] | null {
+function renderedForeground(el: El, styles: Map<El, RenderedStyle>, background: RGB): RGB | null {
   const style = styles.get(el);
   if (!style) return null;
   const color = parseColor(style.color);
@@ -508,7 +497,24 @@ function renderedForeground(el: El, styles: Map<El, RenderedStyle>, background: 
     if (!Number.isFinite(value) || value <= 0) return null;
     opacity *= Math.min(value, 1);
   }
-  return blendColor({ rgb: color.rgb, alpha: color.alpha * Math.min(opacity, 1) }, background);
+  return blendColor({ rgb: color.rgb, alpha: color.alpha * opacity }, background);
+}
+
+const isPositioned = (style: RenderedStyle | undefined) => style?.position === "absolute" || style?.position === "fixed";
+
+// True when an image, video or pseudo-element overlay may be painted between the text and its measured background.
+function hasUnmeasuredLayer(el: El, chain: El[], styles: Map<El, RenderedStyle> | null): boolean {
+  for (const node of chain) {
+    if (styles?.get(node)?.overlay) return true;
+    for (const media of Array.from(node.querySelectorAll(MEDIA_SELECTOR)) as El[]) {
+      if (media.contains(el) || el.contains(media)) continue;
+      if (!styles) return true;
+      for (let n = media; n && n !== node; n = n.parentElement) {
+        if (isPositioned(styles.get(n))) return true;
+      }
+    }
+  }
+  return false;
 }
 
 function renderedTextSize(el: El, styles: Map<El, RenderedStyle>): boolean | null {
@@ -530,23 +536,36 @@ function isRenderedHidden(el: El, styles: Map<El, RenderedStyle>): boolean {
   return false;
 }
 
-// Returns a known opaque color, or null when it cannot be determined from inline styles.
-function inlineColor(el: El, kind: "fg" | "bg"): [number, number, number] | null {
+// Inline-style fallback: only colors declared in style attributes are trusted.
+function inlineBackground(el: El): Background | null {
+  const layers: Color[] = [];
+  const chain: El[] = [];
   for (let node = el; node && node.tagName; node = node.parentElement) {
     const s = styleOf(node);
-    if (kind === "bg") {
-      if ((s["background-image"] && s["background-image"] !== "none") || /gradient|url\(/.test(s.background || "")) return null;
-      const raw = s["background-color"] ?? (s.background ? s.background.split(/\s+/).find((t) => parseColor(t)) : undefined);
-      const c = parseColor(raw);
-      if (c === "transparent" || (c === null && raw === undefined)) continue;
-      if (c === null || c.alpha < 1) return null;
-      return c.rgb;
+    chain.push(node);
+    if ((s["background-image"] && s["background-image"] !== "none") || /gradient|url\(/.test(s.background || "")) return { unresolved: "image" };
+    const raw = s["background-color"] ?? (s.background ? shorthandColor(s.background) ?? s.background : undefined);
+    if (raw === undefined) continue;
+    const c = parseColor(raw);
+    if (c === null) return { unresolved: "color" };
+    if (c === "transparent" || c.alpha <= 0) continue;
+    layers.push(c);
+    if (c.alpha >= 1) {
+      let background: RGB = c.rgb;
+      for (let index = layers.length - 2; index >= 0; index--) background = blendColor(layers[index], background);
+      return { rgb: background, chain };
     }
-    if (s.color !== undefined) {
-      const c = parseColor(s.color);
-      if (!c || c === "transparent" || c.alpha < 1) return null;
-      return c.rgb;
-    }
+  }
+  return null;
+}
+
+function inlineForeground(el: El, background: RGB): RGB | null {
+  for (let node = el; node && node.tagName; node = node.parentElement) {
+    const raw = styleOf(node).color;
+    if (raw === undefined) continue;
+    const c = parseColor(raw);
+    if (!c || c === "transparent") return null;
+    return blendColor(c, background);
   }
   return null;
 }
@@ -575,43 +594,63 @@ function hasOwnText(el: El): boolean {
   return false;
 }
 
+const plural = (n: number, one: string, many: string) => `${n} text element${n === 1 ? one : many}`;
+
 function checkContrast(doc: El, emit: Emit, renderedStyles?: RenderedStyle[]) {
   const styles = renderedStyles && renderedStyles.length > 0 ? renderedStyleMap(doc, renderedStyles) : null;
   let textElements = 0;
   let measured = 0;
   let issues = 0;
+  let emitted = 0;
+  const unresolved = { image: 0, color: 0, overlay: 0, unknown: 0 };
   for (const el of Array.from(doc.querySelectorAll("body *")) as El[]) {
+    if (el.closest("script, style, noscript, template")) continue;
     if (!hasOwnText(el) || (styles ? isRenderedHidden(el, styles) : isHidden(el))) continue;
     if (el.hasAttribute("disabled") || el.closest("[aria-disabled=true]")) continue;
     textElements++;
-    const bg = styles ? renderedBackground(el, styles) : inlineColor(el, "bg");
-    const fg = bg ? (styles ? renderedForeground(el, styles, bg) : inlineColor(el, "fg")) : null;
-    if (!fg || !bg) continue;
-    measured++;
-    const ratio = contrastRatio(fg, bg);
+    const bg = styles ? renderedBackground(el, styles) : inlineBackground(el);
+    if (!bg) { unresolved.unknown++; continue; }
+    if ("unresolved" in bg) { unresolved[bg.unresolved]++; continue; }
+    const fg = styles ? renderedForeground(el, styles, bg.rgb) : inlineForeground(el, bg.rgb);
+    if (!fg) { unresolved.unknown++; continue; }
+    const ratio = contrastRatio(fg, bg.rgb);
     const large = styles ? renderedTextSize(el, styles) : textSize(el);
+    const fails = ratio < 3 || (ratio < 4.5 && large !== true);
     const shown = ratio.toFixed(2);
-    if (ratio < 3) {
-      issues++;
-      if (issues <= MAX_PER_CHECK) emit("color_contrast", "finding", `Text contrast is ${shown}:1, below the 3:1 minimum even for large text (4.5:1 for normal text).`, el);
-    } else if (ratio < 4.5 && large !== true) {
-      issues++;
-      if (issues <= MAX_PER_CHECK) {
-        emit(
-          "color_contrast",
-          large === false ? "finding" : "potential_risk",
-          large === false
-            ? `Text contrast is ${shown}:1, below the 4.5:1 minimum for normal-size text.`
-            : `Text contrast is ${shown}:1. This meets 3:1 for large text but not 4.5:1 for normal text; the text size could not be confirmed.`,
-          el,
-        );
+
+    if (fails && (ratio < 1.1 || hasUnmeasuredLayer(el, bg.chain, styles))) {
+      unresolved.overlay++;
+      if (emitted++ < MAX_PER_CHECK) {
+        emit("color_contrast", "manual_review", `This text appears to sit over an image, video or overlay, so its real contrast cannot be measured (the nearest solid background gives ${shown}:1). Check it visually with a contrast checker.`, el);
       }
+      continue;
+    }
+    measured++;
+    if (!fails) continue;
+    issues++;
+    if (emitted++ >= MAX_PER_CHECK) continue;
+    if (ratio < 3) {
+      emit("color_contrast", "finding", `Text contrast is ${shown}:1, below the 3:1 minimum even for large text (4.5:1 for normal text).`, el);
+    } else {
+      emit(
+        "color_contrast",
+        large === false ? "finding" : "potential_risk",
+        large === false
+          ? `Text contrast is ${shown}:1, below the 4.5:1 minimum for normal-size text.`
+          : `Text contrast is ${shown}:1. This meets 3:1 for large text but not 4.5:1 for normal text; the text size could not be confirmed.`,
+        el,
+      );
     }
   }
 
-  if (textElements > measured) {
-    const n = textElements - measured;
-    emit("color_contrast", "manual_review", `${n} text element${n === 1 ? " uses" : "s use"} colors from stylesheets, images or gradients that cannot be measured reliably from the page code. Verify these with a contrast checker.`);
+  const reasons = [
+    unresolved.image && `${plural(unresolved.image, " sits", "s sit")} on a background image or gradient`,
+    unresolved.overlay && `${plural(unresolved.overlay, " appears", "s appear")} to sit over an image, video or overlay`,
+    unresolved.color && `${plural(unresolved.color, " uses", "s use")} a color value that could not be read`,
+    unresolved.unknown && `${plural(unresolved.unknown, " has", "s have")} colors that are not defined in the page code`,
+  ].filter(Boolean);
+  if (reasons.length > 0) {
+    emit("color_contrast", "manual_review", `Contrast could not be measured automatically: ${reasons.join("; ")}. Verify these with a contrast checker.`);
   }
   if (issues === 0 && textElements === measured) {
     emit("color_contrast", "pass", measured === 0 ? "No visible text was found to evaluate." : `${measured} text element${measured === 1 ? "" : "s"} meet the contrast minimum.`);
