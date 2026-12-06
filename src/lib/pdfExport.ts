@@ -1,4 +1,5 @@
 import type { ScanData, ScanResult } from "./types";
+import { BRAND_MARK_DATA_URL } from "./brandMark";
 
 type ImpactLevel = "critical" | "serious" | "moderate" | "minor";
 
@@ -43,13 +44,41 @@ function downloadHtml(html: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+const BRAND_CSS = `
+.brand{background:radial-gradient(120% 140% at 0% 0%,#123a36 0%,#0c1f25 45%,#08151a 100%);
+       border-bottom:3px solid #10b981;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;
+       padding:22px 36px;box-shadow:0 6px 24px rgba(8,21,26,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.brand-left{display:flex;align-items:center;gap:16px;min-width:0}
+.brand-mark{width:52px;height:52px;border-radius:12px;flex-shrink:0;border:1px solid rgba(16,185,129,.35);box-shadow:0 0 18px rgba(16,185,129,.35)}
+.brand-name{font-size:22px;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:#fff}
+.brand-name span{color:#34d399}
+.brand-title{font-size:13px;font-weight:600;color:#d1fae5;margin-top:2px}
+.brand-sub{font-size:11px;color:#94a3b8;margin-top:1px;overflow-wrap:anywhere}
+.brand-pill{background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.4);border-radius:40px;padding:6px 18px;
+            color:#d1fae5;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand-pill strong{font-size:22px;font-weight:700;color:#fff}
+@media (max-width:640px){.brand{flex-direction:column;align-items:flex-start;padding:20px}}
+`;
+
+function brandHeader(title: string, subtitle: string, score?: number | null) {
+  const pill = score === undefined ? "" : `<div class="brand-pill"><span>Score</span><strong>${score ?? "—"}</strong><span style="opacity:.7">/100</span></div>`;
+  return `<header class="brand">
+  <div class="brand-left">
+    <img class="brand-mark" src="${BRAND_MARK_DATA_URL}" alt="IntellADA logo">
+    <div>
+      <div class="brand-name">Intell<span>ADA</span></div>
+      <div class="brand-title">${esc(title)}</div>
+      <div class="brand-sub">${esc(subtitle)}</div>
+    </div>
+  </div>
+  ${pill}
+</header>`;
+}
+
 const BASE_CSS = `
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e293b;background:#f8fafc;line-height:1.6;padding:40px}
-.hdr{display:flex;align-items:center;gap:16px;border-bottom:3px solid #2563eb;padding-bottom:20px;margin-bottom:28px}
-.hdr-logo{width:44px;height:44px;border-radius:10px;background:#2563eb;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.hdr h1{font-size:20px;font-weight:700;color:#0f172a}
-.hdr .sub{font-size:12px;color:#64748b;margin-top:2px}
+.brand{margin:-40px -40px 28px}
 .meta{display:flex;gap:20px;flex-wrap:wrap;padding:14px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:28px;font-size:12px;color:#64748b}
 .meta strong{color:#1e293b}
 .sec{margin-bottom:28px}
@@ -78,7 +107,8 @@ td{padding:9px 10px;border-bottom:1px solid #f1f5f9;font-size:12px;vertical-alig
 .rec-d{font-size:12px;color:#475569}
 .concl{padding:18px 22px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:13px;color:#475569;line-height:1.7}
 .footer{margin-top:36px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center}
-@media print{body{padding:20px}.pg-sec{break-inside:avoid}}
+@media print{body{padding:20px}.brand{margin:-20px -20px 24px}.pg-sec{break-inside:avoid}}
+${BRAND_CSS}
 `;
 
 function metaBar(scan: ScanData["scan"]) {
@@ -268,21 +298,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
      background:var(--bg);color:var(--text);font-size:13px;line-height:1.6;min-height:100vh}
 a{color:var(--blue);text-decoration:none}
 
-/* ── Top bar ── */
-.topbar{background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);
-        padding:20px 36px;display:flex;align-items:center;justify-content:space-between;
-        box-shadow:0 4px 20px rgba(37,99,235,.25)}
-.topbar-left{display:flex;align-items:center;gap:14px}
-.logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.2);
-      backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;
-      font-size:20px;font-weight:900;color:#fff;border:1px solid rgba(255,255,255,.3)}
-.topbar h1{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.3px}
-.topbar .sub{font-size:11px;color:rgba(255,255,255,.65);margin-top:1px}
-.score-pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
-            border-radius:40px;padding:6px 18px;color:#fff;font-size:13px;font-weight:600;
-            display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px)}
-.score-num{font-size:22px;font-weight:800}
-
+${BRAND_CSS}
 /* ── Wrapper ── */
 .wrap{max-width:1200px;margin:0 auto;padding:28px 36px 48px}
 
@@ -411,20 +427,7 @@ a{color:var(--blue);text-decoration:none}
 </head>
 <body>
 
-<div class="topbar">
-  <div class="topbar-left">
-    <div class="logo">A</div>
-    <div>
-      <div class="topbar h1" style="font-size:18px;font-weight:700;color:#fff">IntellADA — Developer Report</div>
-      <div class="sub">Technical accessibility audit report</div>
-    </div>
-  </div>
-  <div class="score-pill">
-    <span>Score</span>
-    <span class="score-num">${scan.score ?? "—"}</span>
-    <span style="opacity:.7">/100</span>
-  </div>
-</div>
+${brandHeader("Developer Report", "Technical accessibility audit report", scan.score)}
 
 <div class="wrap">
   <div class="meta-row">
@@ -523,10 +526,7 @@ export function generateClientReport(scanData: ScanData) {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
     <title>Client Report — ${esc(scan.url)}</title>
     <style>${BASE_CSS}</style></head><body>
-    <div class="hdr">
-      <div class="hdr-logo">A</div>
-      <div><h1>ADA Accessibility — Executive Summary</h1><div class="sub">Prepared for ${esc(scan.url)}</div></div>
-    </div>
+    ${brandHeader("Executive Summary", `Prepared for ${scan.url}`)}
     ${metaBar(scan)}
     <div class="sec"><h2>Accessibility Score</h2>
       ${scoreBox(scan.score)}
