@@ -4,9 +4,9 @@ interface BrandLogoProps {
 }
 
 const SIZES = {
-  sm: { mark: "w-6 h-6 rounded-md", text: "text-sm" },
-  md: { mark: "w-8 h-8 rounded-lg", text: "text-base" },
-  lg: { mark: "w-10 h-10 rounded-xl", text: "text-xl" },
+  sm: { mark: "w-9 h-9 rounded-lg", text: "text-lg" },
+  md: { mark: "w-11 h-11 rounded-xl", text: "text-xl" },
+  lg: { mark: "w-14 h-14 rounded-2xl", text: "text-3xl" },
 };
 
 export function BrandLogo({ size = "md", muted = false }: BrandLogoProps) {
