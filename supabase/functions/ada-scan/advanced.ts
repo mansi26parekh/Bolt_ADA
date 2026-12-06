@@ -83,6 +83,7 @@ const RENDERED_PROPERTIES = [
   "color",
   "background-color",
   "background-image",
+  "background",
   "font-size",
   "font-weight",
   "opacity",
@@ -157,7 +158,7 @@ export function inferRenderedStyles(html: string, stylesheets: string[] = []): R
   const apply = (el: El, declarations: CssDeclaration, specificity: number, order: number) => {
     const cascade = cascades.get(el) || new Map<string, CssValue>();
     for (const [property, value] of Object.entries(normalizeCssDeclarations(declarations))) {
-      if (!RENDERED_PROPERTIES.includes(property as typeof RENDERED_PROPERTIES[number])) continue;
+      if (!property.startsWith("--") && !RENDERED_PROPERTIES.includes(property as typeof RENDERED_PROPERTIES[number])) continue;
       const current = cascade.get(property);
       if (!current || specificity > current.specificity || (specificity === current.specificity && order >= current.order)) {
         cascade.set(property, { value, specificity, order });
@@ -186,31 +187,48 @@ export function inferRenderedStyles(html: string, stylesheets: string[] = []): R
     order += 100000;
   }
 
+  const resolveValue = (el: El, value: string, seen = new Set<string>()): string => value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]+))?\s*\)/g, (_match, name: string, fallback?: string) => {
+    if (seen.has(name)) return fallback?.trim() || "";
+    let node: El | null = el;
+    while (node) {
+      const variable = cascades.get(node)?.get(name)?.value;
+      if (variable) return resolveValue(el, variable, new Set([...seen, name]));
+      node = node.parentElement;
+    }
+    return fallback?.trim() || "";
+  });
+
   const output: RenderedStyle[] = [];
   for (const el of elements) {
     const cascade = cascades.get(el) || new Map<string, CssValue>();
     const inline = normalizeCssDeclarations(styleOf(el));
     for (const [property, value] of Object.entries(inline)) apply(el, { [property]: value }, 1000000, order++);
     const current = cascades.get(el) || cascade;
+    const valueOf = (property: string): string | undefined => {
+      const value = current.get(property)?.value;
+      return value ? resolveValue(el, value) : undefined;
+    };
     const inherited = (property: string, fallback: string): string => {
-      const own = current.get(property)?.value;
+      const own = valueOf(property);
       if (own) return own;
       let parent = el.parentElement;
       while (parent) {
         const parentValue = cascades.get(parent)?.get(property)?.value;
-        if (parentValue) return parentValue;
+        if (parentValue) return resolveValue(parent, parentValue);
         parent = parent.parentElement;
       }
       return fallback;
     };
+    const background = valueOf("background");
+    const expandedBackground = background ? normalizeCssDeclarations({ background }) : {};
     output.push({
       color: inherited("color", "rgb(0, 0, 0)"),
-      backgroundColor: current.get("background-color")?.value || "rgba(0, 0, 0, 0)",
-      backgroundImage: current.get("background-image")?.value || "none",
+      backgroundColor: valueOf("background-color") || expandedBackground["background-color"] || "rgba(0, 0, 0, 0)",
+      backgroundImage: valueOf("background-image") || expandedBackground["background-image"] || "none",
       fontSize: inherited("font-size", "16px"),
       fontWeight: inherited("font-weight", "400"),
-      opacity: current.get("opacity")?.value || "1",
-      display: current.get("display")?.value || defaultDisplay(el.tagName.toUpperCase()),
+      opacity: valueOf("opacity") || "1",
+      display: valueOf("display") || defaultDisplay(el.tagName.toUpperCase()),
       visibility: inherited("visibility", "visible"),
     });
   }

@@ -10,8 +10,6 @@ import {
   ChevronDown,
   ChevronRight,
   Globe,
-  BarChart3,
-  FileText,
   CheckCircle2,
   XCircle,
   ScanSearch,
@@ -157,7 +155,6 @@ const impactConfig: Record<ImpactLevel, { icon: typeof AlertOctagon; color: stri
 
 export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isRescanning, onScheduleScan, hasActiveSchedule }: ResultsDashboardProps) {
   const [activeTab, setActiveTab] = useState<Tab>("pages");
-  const [selectedPage, setSelectedPage] = useState<string | null>(null);
   const [impactFilter, setImpactFilter] = useState<ImpactLevel | "all">("all");
   const [pageFilter, setPageFilter] = useState<"all" | "affected">("all");
   const [expandedViolations, setExpandedViolations] = useState<Set<string>>(new Set());
@@ -209,23 +206,6 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
     results.forEach((r) => { counts[r.impact as ImpactLevel]++; });
     return counts;
   }, [results]);
-
-  const violationsByCategory = useMemo(() => {
-    const cats: Record<string, number> = {};
-    results.forEach((r) => { cats[r.category] = (cats[r.category] || 0) + 1; });
-    return Object.entries(cats).sort((a, b) => b[1] - a[1]);
-  }, [results]);
-
-  const filteredResults = useMemo(() => {
-    let filtered = results;
-    if (impactFilter !== "all") {
-      filtered = filtered.filter((r) => r.impact === impactFilter);
-    }
-    if (selectedPage) {
-      filtered = filtered.filter((r) => r.page_id === selectedPage);
-    }
-    return filtered;
-  }, [results, impactFilter, selectedPage]);
 
   const toggleViolation = (id: string) => {
     setExpandedViolations((prev) => {

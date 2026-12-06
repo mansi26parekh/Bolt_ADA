@@ -150,6 +150,16 @@ check(
   ["finding"],
 );
 check(
+  "Static stylesheet custom properties are resolved",
+  analyzeAdvanced(
+    page("<style>:root { --surface: #fff; --muted: #777; } .surface { background: var(--surface); } .muted { color: var(--muted); font-size: 14px; }</style><main class=\"surface\"><p class=\"muted\">Muted text</p></main>"),
+    "usa",
+    inferRenderedStyles(page("<style>:root { --surface: #fff; --muted: #777; } .surface { background: var(--surface); } .muted { color: var(--muted); font-size: 14px; }</style><main class=\"surface\"><p class=\"muted\">Muted text</p></main>")),
+  ),
+  "color_contrast",
+  ["finding"],
+);
+check(
   "Computed stylesheet colors report confirmed low contrast",
   analyzeAdvanced(page("<main><p>Muted text</p></main>"), "usa", computedStyles({ backgroundColor: "rgb(255, 255, 255)" }, { color: "rgb(119, 119, 119)", fontSize: "14px" })),
   "color_contrast",

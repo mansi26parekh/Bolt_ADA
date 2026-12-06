@@ -163,7 +163,13 @@ export function generateDeveloperReport(scanData: ScanData) {
   const totalPagesScanned = pages.length || scan.pages_scanned;
 
   // Derive pages from actual results (robust against stale violation_count)
-  const pageMap = new Map<string, { url: string; title: string; score: number | null; count: number; rows: any[] }>();
+  const pageMap = new Map<string, {
+    url: string;
+    title: string;
+    score: number | null;
+    count: number;
+    rows: Array<{ title: string; impact: ImpactLevel; el: string; selector: string; desc: string; fix: string; pageUrl: string }>;
+  }>();
   const pageById = new Map(pages.map(p => [p.id, p]));
   results.forEach(r => {
     let entry = pageMap.get(r.page_id);
@@ -207,7 +213,7 @@ export function generateDeveloperReport(scanData: ScanData) {
     const scColor = scoreColorTs(sc);
     const scTxt = sc !== null && sc !== undefined ? `${sc}/100` : "N/A";
 
-    const rowsHtml = page.rows.map((r, ri) => {
+    const rowsHtml = page.rows.map((r) => {
       const lvl = r.impact;
       const lbl = impactMeta[lvl]?.label || lvl;
       const elShort = r.el ? (r.el.length > 80 ? r.el.slice(0, 80) + "\u2026" : r.el) : "\u2014";
