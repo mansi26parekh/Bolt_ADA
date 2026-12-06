@@ -1,5 +1,6 @@
-import { Shield, FolderOpen, Folder, Plus, X, Menu, UserCircle } from "lucide-react";
+import { FolderOpen, Folder, Plus, X, Menu, UserCircle } from "lucide-react";
 import type { Project } from "../lib/types";
+import { BrandLogo } from "./BrandLogo";
 
 interface SidebarProps {
   projects: Project[];
@@ -26,10 +27,7 @@ export function Sidebar({ projects, activeProjectId, onSelectProject, onDeletePr
     <aside className={`shrink-0 flex flex-col bg-slate-950 border-r border-slate-800/60 h-screen overflow-hidden transition-transform duration-200 z-50 fixed lg:sticky top-0 w-64 lg:w-56 ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-4 h-14 border-b border-slate-800/60 shrink-0" data-tour="sidebar-logo">
-        <div className="w-7 h-7 bg-emerald-500 rounded-md flex items-center justify-center shrink-0">
-          <Shield className="w-4 h-4 text-white" />
-        </div>
-        <span className="text-sm font-semibold tracking-tight text-white">ADA Scanner</span>
+        <BrandLogo size="sm" />
       </div>
 
       {/* New Scan button */}

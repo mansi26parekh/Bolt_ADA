@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { Project, Region, ScanMode, ScanOptions } from "../lib/types";
 import { REGIONS } from "../lib/regions";
+import { BrandLogo } from "./BrandLogo";
 
 interface LandingPageProps {
   onStartScan: (url: string, maxDepth: number, options: ScanOptions) => void;
@@ -117,10 +118,7 @@ export function LandingPage({
           {/* Nav */}
           <nav className="flex items-center justify-between mb-10 sm:mb-20">
             <div className="flex items-center gap-2.5" data-tour="landing-brand">
-              <div className="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center">
-                <Shield className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-semibold tracking-tight">ADA Scanner</span>
+              <BrandLogo size="lg" />
             </div>
             <div className="flex items-center gap-4 text-sm text-slate-400">
               <a href="#features" className="hidden sm:block hover:text-white transition-colors">Features</a>
@@ -440,10 +438,7 @@ export function LandingPage({
       {/* Footer */}
       <footer className="border-t border-slate-800/50 py-8">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            ADA Scanner
-          </div>
+          <BrandLogo size="sm" muted />
           <span>Built for a more accessible web</span>
         </div>
       </footer>
