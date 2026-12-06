@@ -15,19 +15,20 @@
 
 - Landing page (`landingpage.tsx`) with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
 - Report page shows standard WAVE results; Missing Alt Text and Broken ARIA References display within those normal results.
-- Report uses a three-option tab control: All Pages, Affected Pages, and Regional Compliance. The Regional Compliance tab replaces the earlier below-page-list panel layout.
+- Report uses a three-option tab control: All Pages, Affected Pages, and Regional Compliance (rendered/selectable only in Regional Compliance mode). Selecting it switches away from the page list; page tabs restore normal results. Section must NOT be hidden.
 - Sidebar has an account section; Sign Up button and account section hidden while auth is off.
 - Keep section copy/layout stable when adding features; don't restructure unrelated sections.
 
 ## Decisions, constraints & rationale
 
 - Tech stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React; no extra UI/icon packages unless requested (per `.bolt/prompt`).
-- Missing Alt Text and Broken ARIA References were moved out of the Advanced Accessibility tab into normal WAVE results — reversing the earlier standalone "Supplementary Findings" approach.
-- Advanced Accessibility regional checks stay the original six (e.g. Duplicate IDs, Heading Structure); must not be extended with supplementary detectors.
-- Regional Compliance is now a report-level tab beside All Pages/Affected Pages (using an existing unused tab state), rendered and selectable only when the scan ran in Regional Compliance mode. Selecting it switches away from the page list; page tabs restore normal results. Confirmed the section should NOT be hidden.
+- Missing Alt Text and Broken ARIA References were moved into normal WAVE results, reversing the earlier standalone "Supplementary Findings" approach; Advanced Accessibility regional checks stay the original six and must not be extended.
 - Auth/signup disabled for now; to be re-enabled later as a quick switch once user gets manager approval.
 - All projects/history are shared across visitors; anyone can rename/delete projects — accepted trade-off until accounts return.
-- Test data used for verification is removed afterward; verify JSX syntax carefully — tab-control JSX placement edits missed once due to differing surrounding markup, so re-check updated sections after edits.
+- Color Contrast detector now measures real rendered colors: scanner reads computed colors/backgrounds/text sizes per visible element and computes true WCAG ratios (alpha blending over backgrounds; 3:1 threshold for large text). Manual review reserved for unmeasurable cases (gradient/image backgrounds, undeterminable colors). Standardized as a reusable skill at `.bolt/skills/color-contrast-audit/SKILL.md`.
+- Contrast work verified: all scanner test suites pass (contrast suite 61/61 with regressions for stylesheet colors, inherited backgrounds, gradients); build succeeds; scanner deployed and confirmed live.
+- "Failed to fetch" after redeploy was the preview browser briefly failing to reach the server; server CORS/headers are correct — new scans work.
+- Test data used for verification is removed afterward; re-check updated JSX sections after edits (a tab-control JSX placement edit was missed once due to differing surrounding markup).
 
 ## Open questions & assumptions
 
