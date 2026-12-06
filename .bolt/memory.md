@@ -16,6 +16,7 @@
 
 - **Product name is "IntellADA"** with a cropped logo mark (glowing wheelchair-and-ring icon from a supplied image, watermark excluded) beside the wordmark — "Intell" in white, "ADA" in green. Name stays as real text (not image) for sharpness.
 - Logo/name appear in: landing header and footer, sidebar, report page header, favicon, page title, guided tour, PDF reports, scheduled-scan emails.
+- **Logo sizing (latest change):** landing page header ~40→56px with proportionally larger wordmark; sidebar, report header, and landing footer ~24→36px. Sizes chosen to stay prominent without breaking layouts.
 - Landing page with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
 - Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation per tab:
   - All Pages: every scanned page, standard results only.
@@ -47,3 +48,4 @@
 - Tab isolation behavior needs user confirmation in the live preview (code-level verification only).
 - User acceptance of the contrast-removal implementation not yet confirmed.
 - New IntellADA branding/logo not yet visually confirmed by user (build verified only).
+- Increased logo sizes not yet visually verified in preview; user may request per-location size tweaks.
