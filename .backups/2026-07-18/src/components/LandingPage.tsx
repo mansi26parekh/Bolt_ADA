@@ -210,7 +210,6 @@ export function LandingPage({ onStartScan, error, initialUrl = "" }: LandingPage
             "Skip navigation",
             "Button labels",
             "Iframe titles",
-            "Main landmarks",
             "Table headers",
             "ARIA validity",
             "Autoplay media",
