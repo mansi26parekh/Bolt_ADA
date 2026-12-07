@@ -23,7 +23,7 @@
 - Logo sizing: landing header ~56px; sidebar and landing footer ~36px.
 - Landing page with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
 - **Comprehensive Scanning section:** centered "Global Accessibility Compliance" heading and subtitle, four two-column country cards (US, UK, EU, Canada) with flags, short framework labels, plain-language descriptions, and a closing framework note.
-- **Downloadable report headers:** dark teal background with green bottom line; box-style layout, logo and all header text left-aligned, increased font sizes (user request); Developer Report shows score in a green-tinted badge. Header colors set to survive print/PDF.
+- **Downloadable report headers:** dark teal background with green bottom line. **Developer Report (user request): boxed panel treatment — logo, "IntellADA" wordmark, and all header text flush left inside a roomier box, larger logo (~72px) and typography (~34px wordmark), larger title/subtitle; score badge stays on the right. Executive Summary keeps its original header style.** Header colors set to survive print/PDF.
 - Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation per tab.
 - Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; clear "nothing found" empty state.
 - **Scan progress UX:** progress bar fills with live counts showing pages discovered vs. scanned from the sitemap (server supplies sitemap total early).
@@ -40,6 +40,7 @@
 - Regional reports include a dedicated compliance section (both downloadable report types, before issue details): framework, purpose, status totals, and individual check findings.
 - Retest ("Re-test? Yes") panel: artificial focus timer removed so it opens quickly.
 - Downloaded reports are self-contained: logo embedded as text/inline data in report code (Vite inlining failed); guarantees offline/email display.
+- **Developer Report header made explicitly distinct from the shared header:** own boxed grid with stronger left anchoring and enlarged logo/text; scan logic and report content untouched; type check and production build pass.
 - Scanner progress changes are server-backed and deployed so new scans get live sitemap totals.
 - Auth/signup disabled pending manager approval; all projects/history shared across visitors — accepted trade-off until accounts return.
 - "Failed to fetch" after redeploy was preview-browser transient; server CORS/headers correct.
@@ -53,5 +54,5 @@
 - Migration plan for shared projects once accounts return is undefined.
 - Old stored reports stay with legacy (hidden) contrast and manual-review results; assumed no retroactive re-scan needed.
 - With the dropdown removed, UK/EU/Canada regional scans are no longer reachable from the UI — presumed acceptable since default is USA; confirm whether users still need a way to pick other frameworks.
-- **Not yet visually confirmed in browser:** identical Standard/Regional scan form, redesigned Comprehensive Scanning section, larger left-aligned report header, live sitemap progress bar, faster retest panel, logo removal from results header, regional report section, and Manual Review Required hiding across results/reports (code review, type check, and production build are clean).
-- Older unverified items: tab isolation behavior, contrast-removal acceptance, IntellADA branding/logo sizing in preview, downloadable-report header rendering (offline logo and print/PDF colors).
+- **Not yet visually confirmed in browser:** identical Standard/Regional scan form, redesigned Comprehensive Scanning section, Developer Report boxed/left-aligned larger header, live sitemap progress bar, faster retest panel, logo removal from results header, regional report section, and Manual Review Required hiding across results/reports (code review, type check, and production build are clean).
+- Older unverified items: tab isolation behavior, contrast-removal acceptance, IntellADA branding/logo sizing in preview, downloadable-report header rendering (offline logo and print/PDF colors), Executive Summary header kept as-is.
