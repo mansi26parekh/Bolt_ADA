@@ -9,9 +9,10 @@ interface ScanningViewProps {
 export function ScanningView({ scanData, scanId }: ScanningViewProps) {
   const scan = scanData?.scan;
   const pages = scanData?.pages || [];
-  const totalPages = scan?.total_pages || 0;
+  const discoveredPages = pages.length;
+  const totalPages = scan?.total_pages || discoveredPages;
   const pagesScanned = scan?.pages_scanned || 0;
-  const progress = totalPages > 0 ? (pagesScanned / totalPages) * 100 : 0;
+  const progress = totalPages > 0 ? Math.min(100, (pagesScanned / totalPages) * 100) : 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
@@ -57,8 +58,8 @@ export function ScanningView({ scanData, scanId }: ScanningViewProps) {
         {pages.length > 0 && (
           <div className="bg-slate-900/50 border border-slate-800 rounded-xl divide-y divide-slate-800/50" data-tour="scan-pagelist">
             <div className="px-4 py-3 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Pages</span>
-              <span className="text-xs text-slate-500">{pages.length} discovered</span>
+              <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Sitemap pages</span>
+              <span className="text-xs text-slate-500">{discoveredPages} discovered · {pagesScanned} scanned</span>
             </div>
             {pages.map((page) => (
               <div key={page.id} className="px-4 py-3 flex items-center gap-3">

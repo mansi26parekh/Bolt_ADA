@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Shield,
   Globe,
@@ -92,19 +92,16 @@ export function LandingPage({
 
   const handleRetestChange = (choice: "yes" | "no") => {
     setRetestChoice(choice);
-    if (choice === "no") {
-      setShowAllProjects(false);
-      setTimeout(() => urlInputRef.current?.focus(), 50);
-    }
+    setShowAllProjects(false);
+    if (choice === "no") urlInputRef.current?.focus();
   };
 
-  const recentProjects = [...projects]
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-
-  const displayedProjects = showAllProjects
-    ? [...projects].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    : recentProjects;
+  const sortedProjects = useMemo(
+    () => [...projects].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    [projects],
+  );
+  const recentProjects = sortedProjects.slice(0, 5);
+  const displayedProjects = showAllProjects ? sortedProjects : recentProjects;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -190,24 +187,20 @@ export function LandingPage({
                 </div>
                 {scanMode === "regional" && (
                   <div className="mt-2 border-t border-slate-800 px-3 pt-3 pb-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Region">
-                      <span className="text-xs font-medium text-slate-400 mr-1">Region</span>
-                      {REGIONS.map((r) => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={region === r.id}
-                          onClick={() => { setRegion(r.id); if (urlError) setUrlError(null); }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                            region === r.id
-                              ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
-                              : "bg-slate-800/60 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white"
-                          }`}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <label htmlFor="scan-region" className="text-xs font-medium text-slate-400">Country or framework</label>
+                      <div className="relative sm:w-64">
+                        <select
+                          id="scan-region"
+                          value={region ?? ""}
+                          onChange={(e) => { setRegion((e.target.value || null) as Region | null); if (urlError) setUrlError(null); }}
+                          className="w-full appearance-none bg-slate-800/80 border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg pl-3 pr-8 py-2 outline-none focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20"
                         >
-                          {r.label}
-                        </button>
-                      ))}
+                          <option value="" className="bg-slate-900">Select a country or framework</option>
+                          {REGIONS.map((r) => <option key={r.id} value={r.id} className="bg-slate-900">{r.label}</option>)}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                      </div>
                     </div>
                     <div className="mt-2.5 flex items-start gap-2 text-left text-xs leading-relaxed">
                       <Scale className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
@@ -381,6 +374,23 @@ export function LandingPage({
               <p className="text-sm text-slate-400 leading-relaxed">{feature.description}</p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-12 rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] p-6 sm:p-8">
+          <div className="max-w-2xl mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400 mb-2">Regional guidance</p>
+            <h3 className="text-2xl font-bold tracking-tight text-white mb-2">Understand the framework behind your scan</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">Regional Compliance combines standard accessibility checks with technical indicators mapped to the selected country's accessibility laws and guidance.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {REGIONS.map((r) => (
+              <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-5">
+                <h4 className="text-base font-semibold text-white mb-2">{r.label}: {r.framework}</h4>
+                <p className="text-xs text-slate-400 leading-relaxed mb-3">{r.meaning}</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed"><span className="font-semibold text-slate-300">Reference:</span> {r.reference}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 

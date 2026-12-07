@@ -23,7 +23,6 @@ import {
   Clock,
 } from "lucide-react";
 import type { AdvancedFinding, ScanData, ScanResult } from "../lib/types";
-import { BrandLogo } from "./BrandLogo";
 import { PreviewModal } from "./InspectPanel";
 import { generateDeveloperReport } from "../lib/pdfExport";
 import { AltTextPanel } from "./AltTextPanel";
@@ -285,8 +284,6 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
               <ArrowLeft className="w-4 h-4" />
               New Scan
             </button>
-            <div className="w-px h-5 bg-slate-800" />
-            <BrandLogo size="sm" />
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500" data-tour="results-url">

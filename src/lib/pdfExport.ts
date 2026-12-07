@@ -1,5 +1,6 @@
 import type { ScanData, ScanResult } from "./types";
 import { BRAND_MARK_DATA_URL } from "./brandMark";
+import { REGIONS } from "./regions";
 
 type ImpactLevel = "critical" | "serious" | "moderate" | "minor";
 
@@ -46,15 +47,15 @@ function downloadHtml(html: string, filename: string) {
 
 const BRAND_CSS = `
 .brand{background:radial-gradient(120% 140% at 0% 0%,#123a36 0%,#0c1f25 45%,#08151a 100%);
-       border-bottom:3px solid #10b981;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;
-       padding:22px 36px;box-shadow:0 6px 24px rgba(8,21,26,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.brand-left{display:flex;align-items:center;gap:16px;min-width:0}
-.brand-mark{width:52px;height:52px;border-radius:12px;flex-shrink:0;border:1px solid rgba(16,185,129,.35);box-shadow:0 0 18px rgba(16,185,129,.35)}
-.brand-name{font-size:22px;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:#fff}
+       border-bottom:3px solid #10b981;color:#fff;display:flex;align-items:center;justify-content:flex-start;gap:20px;
+       min-height:100px;padding:20px 36px;box-shadow:0 6px 24px rgba(8,21,26,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.brand-left{display:flex;align-items:center;gap:18px;min-width:0}
+.brand-mark{width:64px;height:64px;border-radius:14px;flex-shrink:0;border:1px solid rgba(16,185,129,.35);box-shadow:0 0 18px rgba(16,185,129,.35)}
+.brand-name{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.2;color:#fff}
 .brand-name span{color:#34d399}
-.brand-title{font-size:13px;font-weight:600;color:#d1fae5;margin-top:2px}
-.brand-sub{font-size:11px;color:#94a3b8;margin-top:1px;overflow-wrap:anywhere}
-.brand-pill{background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.4);border-radius:40px;padding:6px 18px;
+.brand-title{font-size:16px;font-weight:600;color:#d1fae5;margin-top:3px}
+.brand-sub{font-size:12px;color:#94a3b8;margin-top:2px;overflow-wrap:anywhere}
+.brand-pill{margin-left:auto;background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.4);border-radius:40px;padding:6px 18px;
             color:#d1fae5;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand-pill strong{font-size:22px;font-weight:700;color:#fff}
 @media (max-width:640px){.brand{flex-direction:column;align-items:flex-start;padding:20px}}
@@ -116,6 +117,15 @@ a{color:var(--brand-strong);text-decoration:none}
         display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .footer strong{color:var(--muted);font-weight:600}
 .footer strong span{color:var(--brand)}
+.regional-intro{padding:16px 18px;background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:14px;margin-bottom:12px}
+.regional-intro strong{display:block;color:#134e4a;font-size:14px;margin-bottom:3px}
+.regional-intro p{color:#33635e;font-size:12px;line-height:1.6}
+.regional-table{width:100%;border-collapse:collapse}
+.regional-table th{padding:10px 14px;text-align:left;background:var(--surface2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
+.regional-table td{padding:11px 14px;color:#334155;font-size:12px;vertical-align:top;border-bottom:1px solid #eef2f1}
+.regional-table tr:last-child td{border-bottom:none}
+.regional-status{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.regional-finding{color:#be123c;background:#fff1f2;border:1px solid #fecdd3}.regional-risk{color:#b45309;background:#fffbeb;border:1px solid #fde68a}.regional-review{color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd}.regional-pass{color:#047857;background:#ecfdf5;border:1px solid #a7f3d0}
 @media (max-width:640px){.wrap{padding:24px 16px 40px}}
 @media print{body{background:#fff}.wrap{padding:24px 0 0}.stat,.panel{box-shadow:none}.stat:hover{transform:none}}
 ${BRAND_CSS}
@@ -138,6 +148,38 @@ function severityStats(counts: Record<ImpactLevel, number>) {
       <div class="bar"><span style="width:${pct(counts[lvl], total)}%"></span></div>
     </div>`;
   }).join("");
+}
+
+function regionalSection(scanData: ScanData): string {
+  if (scanData.scan.scan_mode !== "regional" || !scanData.scan.region) return "";
+  const region = REGIONS.find((item) => item.id === scanData.scan.region);
+  if (!region) return "";
+  const findings = scanData.advanced ?? [];
+  const statusMeta: Record<string, { label: string; className: string }> = {
+    finding: { label: "Finding", className: "regional-finding" },
+    potential_risk: { label: "Potential Risk", className: "regional-risk" },
+    manual_review: { label: "Manual Review Required", className: "regional-review" },
+    pass: { label: "Pass", className: "regional-pass" },
+  };
+  const counts = findings.reduce<Record<string, number>>((acc, finding) => {
+    acc[finding.status] = (acc[finding.status] ?? 0) + 1;
+    return acc;
+  }, {});
+  const rows = findings.map((finding) => {
+    const meta = statusMeta[finding.status] ?? statusMeta.manual_review;
+    return `<tr><td><strong>${esc(finding.title)}</strong><br><span style="color:var(--muted)">WCAG ${esc(finding.wcag)}</span></td><td><span class="regional-status ${meta.className}">${meta.label}</span></td><td>${esc(finding.message)}</td><td>${esc(finding.selector || finding.element || "—")}</td></tr>`;
+  }).join("");
+  return `<div class="sec">
+    <div class="sec-head">Regional compliance <span class="hint">${esc(region.label)}</span></div>
+    <div class="regional-intro"><strong>${esc(region.framework)}</strong><p>${esc(region.meaning)} Reference: ${esc(region.reference)}</p></div>
+    <div class="stat-grid">
+      <div class="stat" style="--c:var(--critical)"><div class="stat-lbl">Findings</div><div class="stat-val">${counts.finding ?? 0}</div><div class="stat-note">technical issues detected</div></div>
+      <div class="stat" style="--c:var(--moderate)"><div class="stat-lbl">Potential risks</div><div class="stat-val">${counts.potential_risk ?? 0}</div><div class="stat-note">need human review</div></div>
+      <div class="stat" style="--c:#0284c7"><div class="stat-lbl">Manual reviews</div><div class="stat-val">${counts.manual_review ?? 0}</div><div class="stat-note">cannot be fully automated</div></div>
+      <div class="stat" style="--c:var(--brand)"><div class="stat-lbl">Checks passed</div><div class="stat-val">${counts.pass ?? 0}</div><div class="stat-note">regional indicators</div></div>
+    </div>
+    <div class="panel sev-wrap"><table class="regional-table"><thead><tr><th>Check</th><th>Status</th><th>Meaning</th><th>Target</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No regional findings were recorded.</td></tr>'}</tbody></table></div>
+  </div>`;
 }
 
 function scoreRing(score: number | null) {
@@ -370,6 +412,8 @@ ${brandHeader("Developer Report", "Technical accessibility audit report", scan.s
     </div>
   </div>
 
+  ${regionalSection(scanData)}
+
   <div class="sec-head">Page-wise issues<span class="hint">${totalPages} page${totalPages !== 1 ? "s" : ""}</span></div>
   <div class="pages-section" id="pages-container">${pagesHtml}</div>
 
@@ -509,6 +553,8 @@ export function generateClientReport(scanData: ScanData) {
           </div>
         </div>
       </div>
+
+      ${regionalSection(scanData)}
 
       <div class="sec">
         <div class="sec-head">Severity breakdown</div>

@@ -328,6 +328,8 @@ async function runMultiPageScan(
     console.error("Sitemap fetch failed:", err);
   }
 
+  await supabase.from("scans").update({ total_pages: Math.min(visited.size, maxPages) }).eq("id", scanId);
+
   const processPage = async (url: string, depth: number) => {
     const insertPromise = supabase
       .from("scan_pages")
@@ -363,6 +365,8 @@ async function runMultiPageScan(
       visited.add(norm);
       queue.push({ url: norm, depth: depth + 1 });
     }
+
+    supabase.from("scans").update({ total_pages: Math.min(visited.size, maxPages) }).eq("id", scanId).then(() => {});
 
     if (!pageRecord) return;
 
@@ -426,9 +430,10 @@ async function runMultiPageScan(
     totalPasses += passCount;
     pagesScanned++;
 
-    if (pagesScanned % 5 === 0) {
-      supabase.from("scans").update({ pages_scanned: pagesScanned }).eq("id", scanId).then(() => {});
-    }
+    supabase.from("scans").update({
+      total_pages: Math.min(visited.size, maxPages),
+      pages_scanned: pagesScanned,
+    }).eq("id", scanId).then(() => {});
   };
 
   const activeWorkers = new Set<Promise<void>>();
