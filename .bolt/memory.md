@@ -22,35 +22,36 @@
 - Logo/name appear in: landing header and footer, sidebar, downloadable report headers, favicon, page title, guided tour, scheduled-scan emails. **Logo removed from the results/report page header (user request) — downloadables keep it.**
 - Logo sizing: landing header ~56px; sidebar and landing footer ~36px.
 - Landing page with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
-- **Comprehensive Scanning section:** matches reference card layout — centered "Global Accessibility Compliance" heading and subtitle, four two-column country cards (US, UK, EU, Canada) with flags, short framework labels, plain-language descriptions, and a closing framework note.
-- **Downloadable report headers:** dark teal background with green bottom line; **box-style layout, logo and all header text left-aligned, increased font sizes (user request)**; Developer Report shows score in a green-tinted badge. Header colors set to survive print/PDF.
+- **Comprehensive Scanning section:** centered "Global Accessibility Compliance" heading and subtitle, four two-column country cards (US, UK, EU, Canada) with flags, short framework labels, plain-language descriptions, and a closing framework note.
+- **Downloadable report headers:** dark teal background with green bottom line; box-style layout, logo and all header text left-aligned, increased font sizes (user request); Developer Report shows score in a green-tinted badge. Header colors set to survive print/PDF.
 - Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation per tab.
 - Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; clear "nothing found" empty state.
 - **Scan progress UX:** progress bar fills with live counts showing pages discovered vs. scanned from the sitemap (server supplies sitemap total early).
-- **Scan form is identical for Standard Scan and Regional Compliance (user request):** country/framework dropdown and regional info panel were removed; no extra UI appears when Regional Compliance is chosen.
+- **Scan form is identical for Standard Scan and Regional Compliance (user request):** country/framework dropdown and regional info panel removed.
 - Sidebar account section and Sign Up button hidden while auth is off.
 - Keep section copy/layout stable when adding features; don't restructure unrelated sections.
 
 ## Decisions, constraints & rationale
 
 - Tech stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React; no extra packages unless requested (per `.bolt/prompt`).
-- **Regional scans use the existing default (USA) framework** — the selectable country dropdown was removed so both scan modes share one form; detection logic unchanged. Regional Compliance still runs five checks: Duplicate IDs, Heading Structure, Landmarks, Table Headers, Positive tabindex/Focus Order. Regional check list must not be extended (Color Contrast already removed).
+- **"Manual Review Required" is hidden everywhere (user request):** excluded from regional results view, page-level regional details, and both downloadable report types. Underlying scanner detection rules and stored findings remain unchanged — display-only filter. Regional-only status types were tightened to keep the hidden status out of type signatures.
+- Regional scans use the existing default (USA) framework; selectable country dropdown removed so both scan modes share one form. Regional Compliance runs five checks: Duplicate IDs, Heading Structure, Landmarks, Table Headers, Positive tabindex/Focus Order. Check list must not be extended (Color Contrast removed earlier).
 - Legacy reports with stored Color Contrast results: kept in storage but hidden everywhere at load time via a filter where reports are loaded.
-- **Regional reports include a dedicated compliance section** (in both downloadable report types, inserted before issue details): selected framework, its purpose, status totals, and individual check findings.
-- Retest ("Re-test? Yes") panel: artificial focus timer removed so the dropdown/panel opens quickly.
-- **Downloaded reports are self-contained:** logo embedded as text/inline data inside the report code (Vite inlining failed); guarantees offline/email display.
+- Regional reports include a dedicated compliance section (both downloadable report types, before issue details): framework, purpose, status totals, and individual check findings.
+- Retest ("Re-test? Yes") panel: artificial focus timer removed so it opens quickly.
+- Downloaded reports are self-contained: logo embedded as text/inline data in report code (Vite inlining failed); guarantees offline/email display.
 - Scanner progress changes are server-backed and deployed so new scans get live sitemap totals.
 - Auth/signup disabled pending manager approval; all projects/history shared across visitors — accepted trade-off until accounts return.
 - "Failed to fetch" after redeploy was preview-browser transient; server CORS/headers correct.
 - Test data used for verification is removed afterward; re-check updated JSX sections after edits.
-- Prior redesigns touched only the targeted sections' UI; scanner detection logic and other behavior unchanged; type check and production build pass.
+- Prior redesigns touched only targeted sections' UI; scanner detection logic and behavior unchanged; type check and production build pass.
 
 ## Open questions & assumptions
 
 - Whether other pages beyond the landing page exist is unknown.
 - Sign-up re-enable timing depends on manager approval.
 - Migration plan for shared projects once accounts return is undefined.
-- Old stored reports stay with legacy (hidden) contrast results; assumed no retroactive re-scan needed.
+- Old stored reports stay with legacy (hidden) contrast and manual-review results; assumed no retroactive re-scan needed.
 - With the dropdown removed, UK/EU/Canada regional scans are no longer reachable from the UI — presumed acceptable since default is USA; confirm whether users still need a way to pick other frameworks.
-- **Not yet visually confirmed in browser:** identical Standard/Regional scan form (dropdown + info panel removal), redesigned Comprehensive Scanning section (flags/cards), larger left-aligned developer report header, live sitemap progress bar, faster retest panel, logo removal from results header, and new regional report section (code review, type check, and production build are clean).
+- **Not yet visually confirmed in browser:** identical Standard/Regional scan form, redesigned Comprehensive Scanning section, larger left-aligned report header, live sitemap progress bar, faster retest panel, logo removal from results header, regional report section, and Manual Review Required hiding across results/reports (code review, type check, and production build are clean).
 - Older unverified items: tab isolation behavior, contrast-removal acceptance, IntellADA branding/logo sizing in preview, downloadable-report header rendering (offline logo and print/PDF colors).
