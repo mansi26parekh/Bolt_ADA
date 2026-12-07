@@ -209,7 +209,6 @@ export function LandingPage({ onStartScan, error }: LandingPageProps) {
             "Skip navigation",
             "Button labels",
             "Iframe titles",
-            "Main landmarks",
             "Table headers",
             "ARIA validity",
             "Autoplay media",
