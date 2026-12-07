@@ -277,7 +277,7 @@ export function LandingPage({
       {/* Features Section */}
       <section id="features" data-tour="features-section" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <div className="text-center mb-7">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">Global Accessibility Compliance</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">WCAG Accessibility Standards + Global Accessibility Compliance</h2>
           <p className="text-slate-400">Understand accessibility requirements across different regions.</p>
         </div>
 
