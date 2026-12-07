@@ -1,19 +1,12 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Shield,
   Globe,
   ArrowRight,
   CheckCircle2,
-  Search,
   Zap,
-  BarChart3,
   History,
   ChevronRight,
   AlertCircle,
-  Layers,
-  RefreshCw,
-  Share2,
-  FolderKanban,
   ChevronDown,
   Scale,
 } from "lucide-react";
@@ -320,78 +313,23 @@ export function LandingPage({
 
       {/* Features Section */}
       <section id="features" data-tour="features-section" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl font-bold tracking-tight mb-3">Comprehensive scanning</h2>
-          <p className="text-slate-400">Go beyond single-page checks. Scan your entire site.</p>
+        <div className="text-center mb-7">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">Global Accessibility Compliance</h2>
+          <p className="text-slate-400">Understand accessibility requirements across different regions.</p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: Search,
-              title: "Multi-Page Crawling",
-              description: "Automatically discovers and scans linked pages within your site, not just the URL you enter.",
-            },
-            {
-              icon: Layers,
-              title: "All Pages & Affected Pages",
-              description: "View complete scan coverage and quickly focus on the pages that contain accessibility issues.",
-            },
-            {
-              icon: RefreshCw,
-              title: "Re-Scan & Track Improvements",
-              description: "Re-scan your website after fixes to verify improvements, track remaining issues, and measure accessibility progress.",
-            },
-            {
-              icon: Share2,
-              title: "Shareable Reports",
-              description: "Share accessibility results through a public read-only report link, making it easy for clients and stakeholders to review results without needing access to the tool.",
-            },
-            {
-              icon: FolderKanban,
-              title: "Project-Based Organization",
-              description: "Keep websites and scan history organized by project, making it easier to manage multiple client websites and track their accessibility journey.",
-            },
-            {
-              icon: BarChart3,
-              title: "Issue Inspection & Detailed Reports",
-              description: "Get per-page scores, categorized violations by WCAG criteria, and specific element selectors.",
-            },
-            {
-              icon: Shield,
-              title: "WCAG 2.1 Coverage",
-              description: "Checks for 15+ accessibility rules covering images, forms, headings, ARIA, and more.",
-            },
-          ].map((feature) => (
-            <div
-              key={feature.title}
-              className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 hover:border-slate-700 transition-colors group"
-            >
-              <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-emerald-500/15 transition-colors">
-                <feature.icon className="w-5 h-5 text-emerald-400" />
-              </div>
-              <h3 className="font-semibold text-white mb-2">{feature.title}</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">{feature.description}</p>
-            </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {REGIONS.map((r) => (
+            <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6 min-h-[176px] transition-colors hover:border-slate-700">
+              <div className="text-xl leading-none mb-5" role="img" aria-label={`${r.displayName} flag`}>{r.flag}</div>
+              <h3 className="text-base sm:text-lg font-semibold text-slate-100 mb-3">{r.displayName}</h3>
+              <p className="text-sm font-medium text-teal-400 mb-2">{r.shortFramework}</p>
+              <p className="text-sm text-slate-400 leading-relaxed">{r.meaning}</p>
+            </article>
           ))}
         </div>
 
-        <div className="mt-12 rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] p-6 sm:p-8">
-          <div className="max-w-2xl mb-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400 mb-2">Regional guidance</p>
-            <h3 className="text-2xl font-bold tracking-tight text-white mb-2">Understand the framework behind your scan</h3>
-            <p className="text-sm text-slate-400 leading-relaxed">Regional Compliance combines standard accessibility checks with technical indicators mapped to the selected country's accessibility laws and guidance.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {REGIONS.map((r) => (
-              <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-5">
-                <h4 className="text-base font-semibold text-white mb-2">{r.label}: {r.framework}</h4>
-                <p className="text-xs text-slate-400 leading-relaxed mb-3">{r.meaning}</p>
-                <p className="text-[11px] text-slate-500 leading-relaxed"><span className="font-semibold text-slate-300">Reference:</span> {r.reference}</p>
-              </article>
-            ))}
-          </div>
-        </div>
+        <p className="text-center text-sm text-slate-400 mt-4">Accessibility assessments informed by applicable regional frameworks.</p>
       </section>
 
       {/* How It Works */}
