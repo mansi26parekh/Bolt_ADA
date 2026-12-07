@@ -58,12 +58,20 @@ const BRAND_CSS = `
 .brand-pill{margin-left:auto;background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.4);border-radius:40px;padding:6px 18px;
             color:#d1fae5;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand-pill strong{font-size:22px;font-weight:700;color:#fff}
-@media (max-width:640px){.brand{flex-direction:column;align-items:flex-start;padding:20px}}
+.brand-developer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:initial;min-height:120px;padding:24px 32px;gap:24px}
+.brand-developer .brand-left{justify-self:start;gap:20px}
+.brand-developer .brand-mark{width:72px;height:72px;border-radius:16px}
+.brand-developer .brand-name{font-size:34px;letter-spacing:-.7px}
+.brand-developer .brand-title{font-size:18px;margin-top:4px}
+.brand-developer .brand-sub{font-size:13px;margin-top:3px}
+.brand-developer .brand-pill{justify-self:end}
+@media (max-width:640px){.brand{flex-direction:column;align-items:flex-start;padding:20px}.brand-developer{display:flex;align-items:flex-start;gap:16px}.brand-developer .brand-pill{margin-left:0}.brand-developer .brand-mark{width:60px;height:60px}.brand-developer .brand-name{font-size:28px}.brand-developer .brand-title{font-size:16px}.brand-developer .brand-sub{font-size:12px}}
 `;
 
 function brandHeader(title: string, subtitle: string, score?: number | null) {
   const pill = score === undefined ? "" : `<div class="brand-pill"><span>Score</span><strong>${score ?? "—"}</strong><span style="opacity:.7">/100</span></div>`;
-  return `<header class="brand">
+  const headerClass = title === "Developer Report" ? "brand brand-developer" : "brand";
+  return `<header class="${headerClass}">
   <div class="brand-left">
     <img class="brand-mark" src="${BRAND_MARK_DATA_URL}" alt="IntellADA logo">
     <div>
