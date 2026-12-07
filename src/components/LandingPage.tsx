@@ -276,23 +276,32 @@ export function LandingPage({
 
       {/* Features Section */}
       <section id="features" data-tour="features-section" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-        <div className="text-center mb-7">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">WCAG Accessibility Standards + Global Accessibility Compliance</h2>
-          <p className="text-slate-400">Understand accessibility requirements across different regions.</p>
-        </div>
+        <article className="rounded-xl border border-teal-500/30 bg-slate-900/75 p-4 sm:p-5 mb-3 shadow-lg shadow-teal-950/10">
+          <Globe className="w-6 h-6 text-teal-400 mb-3" aria-hidden="true" />
+          <h2 className="text-lg sm:text-xl font-semibold text-slate-100 mb-2">WCAG Accessibility Standards</h2>
+          <p className="text-sm font-medium text-teal-400 mb-2">Web Content Accessibility Guidelines</p>
+          <p className="text-sm text-slate-400 leading-relaxed mb-3">
+            Automated detection of accessibility barriers based on applicable WCAG Level A and AA success criteria.
+          </p>
+          <div className="flex flex-wrap gap-2" aria-label="WCAG principles">
+            {['Perceivable', 'Operable', 'Understandable', 'Robust'].map((principle) => (
+              <span key={principle} className="rounded-lg bg-teal-500/10 px-2.5 py-1.5 text-xs font-medium text-teal-400">
+                {principle}
+              </span>
+            ))}
+          </div>
+        </article>
 
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 gap-2">
           {REGIONS.map((r) => (
-            <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6 min-h-[176px] transition-colors hover:border-slate-700">
-              <div className="text-xl leading-none mb-5" role="img" aria-label={`${r.displayName} flag`}>{r.flag}</div>
-              <h3 className="text-base sm:text-lg font-semibold text-slate-100 mb-3">{r.displayName}</h3>
+            <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 min-h-[148px] transition-colors hover:border-slate-700">
+              <div className="text-lg leading-none mb-5" role="img" aria-label={`${r.displayName} flag`}>{r.flag}</div>
+              <h3 className="text-base sm:text-lg font-semibold text-slate-100 mb-2">{r.displayName}</h3>
               <p className="text-sm font-medium text-teal-400 mb-2">{r.shortFramework}</p>
               <p className="text-sm text-slate-400 leading-relaxed">{r.meaning}</p>
             </article>
           ))}
         </div>
-
-        <p className="text-center text-sm text-slate-400 mt-4">Accessibility assessments informed by applicable regional frameworks.</p>
       </section>
 
       {/* How It Works */}
