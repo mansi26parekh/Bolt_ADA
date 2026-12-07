@@ -8,9 +8,8 @@ import {
   ChevronRight,
   AlertCircle,
   ChevronDown,
-  Scale,
 } from "lucide-react";
-import type { Project, Region, ScanMode, ScanOptions } from "../lib/types";
+import type { Project, ScanMode, ScanOptions } from "../lib/types";
 import { REGIONS } from "../lib/regions";
 import { BrandLogo } from "./BrandLogo";
 
@@ -36,8 +35,6 @@ export function LandingPage({
   const [url, setUrl] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
   const [scanMode, setScanMode] = useState<ScanMode>("standard");
-  const [region, setRegion] = useState<Region | null>(null);
-  const selectedRegion = REGIONS.find((r) => r.id === region);
   const [retestChoice, setRetestChoice] = useState<"yes" | "no" | "">("");
   const [showAllProjects, setShowAllProjects] = useState(false);
 
@@ -72,15 +69,11 @@ export function LandingPage({
       return;
     }
     setUrlError(null);
-    if (scanMode === "regional" && !region) {
-      setUrlError("Select a region (USA, UK, EU or Canada) for Regional Compliance.");
-      return;
-    }
     let finalUrl = url.trim();
     if (!/^https?:\/\//i.test(finalUrl)) {
       finalUrl = "https://" + finalUrl;
     }
-    onStartScan(finalUrl, 3, scanMode === "regional" ? { mode: "regional", region } : { mode: "standard", region: null });
+    onStartScan(finalUrl, 3, scanMode === "regional" ? { mode: "regional", region: "usa" } : { mode: "standard", region: null });
   };
 
   const handleRetestChange = (choice: "yes" | "no") => {
@@ -178,36 +171,6 @@ export function LandingPage({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
-                {scanMode === "regional" && (
-                  <div className="mt-2 border-t border-slate-800 px-3 pt-3 pb-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                      <label htmlFor="scan-region" className="text-xs font-medium text-slate-400">Country or framework</label>
-                      <div className="relative sm:w-64">
-                        <select
-                          id="scan-region"
-                          value={region ?? ""}
-                          onChange={(e) => { setRegion((e.target.value || null) as Region | null); if (urlError) setUrlError(null); }}
-                          className="w-full appearance-none bg-slate-800/80 border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg pl-3 pr-8 py-2 outline-none focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20"
-                        >
-                          <option value="" className="bg-slate-900">Select a country or framework</option>
-                          {REGIONS.map((r) => <option key={r.id} value={r.id} className="bg-slate-900">{r.label}</option>)}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      </div>
-                    </div>
-                    <div className="mt-2.5 flex items-start gap-2 text-left text-xs leading-relaxed">
-                      <Scale className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
-                      {selectedRegion ? (
-                        <p className="text-slate-300">
-                          <span className="font-semibold text-white">{selectedRegion.framework}</span>
-                          <span className="text-slate-400"> &middot; Reference: {selectedRegion.reference}</span>
-                        </p>
-                      ) : (
-                        <p className="text-slate-400">Choose a region to see the applicable framework. Runs the standard scan plus Advanced Accessibility checks.</p>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {(urlError || error) && (
