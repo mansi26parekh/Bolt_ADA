@@ -215,7 +215,6 @@ export function LandingPage({ onStartScan, error, initialUrl = "" }: LandingPage
             "Autoplay media",
             "Focus management",
             "Duplicate IDs",
-            "Color contrast",
             "Heading hierarchy",
             "Table Headers",
           ].map((check) => (
