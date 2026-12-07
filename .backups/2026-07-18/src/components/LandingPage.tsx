@@ -215,6 +215,10 @@ export function LandingPage({ onStartScan, error, initialUrl = "" }: LandingPage
             "ARIA validity",
             "Autoplay media",
             "Focus management",
+            "Duplicate IDs",
+            "Color contrast",
+            "Heading hierarchy",
+            "Table Headers",
           ].map((check) => (
             <div key={check} className="flex items-center gap-2.5 text-sm text-slate-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
