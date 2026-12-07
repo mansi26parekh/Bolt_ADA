@@ -125,7 +125,7 @@ a{color:var(--brand-strong);text-decoration:none}
 .regional-table td{padding:11px 14px;color:#334155;font-size:12px;vertical-align:top;border-bottom:1px solid #eef2f1}
 .regional-table tr:last-child td{border-bottom:none}
 .regional-status{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
-.regional-finding{color:#be123c;background:#fff1f2;border:1px solid #fecdd3}.regional-risk{color:#b45309;background:#fffbeb;border:1px solid #fde68a}.regional-review{color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd}.regional-pass{color:#047857;background:#ecfdf5;border:1px solid #a7f3d0}
+.regional-finding{color:#be123c;background:#fff1f2;border:1px solid #fecdd3}.regional-risk{color:#b45309;background:#fffbeb;border:1px solid #fde68a}.regional-pass{color:#047857;background:#ecfdf5;border:1px solid #a7f3d0}
 @media (max-width:640px){.wrap{padding:24px 16px 40px}}
 @media print{body{background:#fff}.wrap{padding:24px 0 0}.stat,.panel{box-shadow:none}.stat:hover{transform:none}}
 ${BRAND_CSS}
@@ -154,11 +154,10 @@ function regionalSection(scanData: ScanData): string {
   if (scanData.scan.scan_mode !== "regional" || !scanData.scan.region) return "";
   const region = REGIONS.find((item) => item.id === scanData.scan.region);
   if (!region) return "";
-  const findings = scanData.advanced ?? [];
+  const findings = (scanData.advanced ?? []).filter((finding) => finding.status !== "manual_review");
   const statusMeta: Record<string, { label: string; className: string }> = {
     finding: { label: "Finding", className: "regional-finding" },
     potential_risk: { label: "Potential Risk", className: "regional-risk" },
-    manual_review: { label: "Manual Review Required", className: "regional-review" },
     pass: { label: "Pass", className: "regional-pass" },
   };
   const counts = findings.reduce<Record<string, number>>((acc, finding) => {
@@ -166,7 +165,7 @@ function regionalSection(scanData: ScanData): string {
     return acc;
   }, {});
   const rows = findings.map((finding) => {
-    const meta = statusMeta[finding.status] ?? statusMeta.manual_review;
+    const meta = statusMeta[finding.status] ?? statusMeta.potential_risk;
     return `<tr><td><strong>${esc(finding.title)}</strong><br><span style="color:var(--muted)">WCAG ${esc(finding.wcag)}</span></td><td><span class="regional-status ${meta.className}">${meta.label}</span></td><td>${esc(finding.message)}</td><td>${esc(finding.selector || finding.element || "—")}</td></tr>`;
   }).join("");
   return `<div class="sec">
@@ -175,7 +174,6 @@ function regionalSection(scanData: ScanData): string {
     <div class="stat-grid">
       <div class="stat" style="--c:var(--critical)"><div class="stat-lbl">Findings</div><div class="stat-val">${counts.finding ?? 0}</div><div class="stat-note">technical issues detected</div></div>
       <div class="stat" style="--c:var(--moderate)"><div class="stat-lbl">Potential risks</div><div class="stat-val">${counts.potential_risk ?? 0}</div><div class="stat-note">need human review</div></div>
-      <div class="stat" style="--c:#0284c7"><div class="stat-lbl">Manual reviews</div><div class="stat-val">${counts.manual_review ?? 0}</div><div class="stat-note">cannot be fully automated</div></div>
       <div class="stat" style="--c:var(--brand)"><div class="stat-lbl">Checks passed</div><div class="stat-val">${counts.pass ?? 0}</div><div class="stat-note">regional indicators</div></div>
     </div>
     <div class="panel sev-wrap"><table class="regional-table"><thead><tr><th>Check</th><th>Status</th><th>Meaning</th><th>Target</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No regional findings were recorded.</td></tr>'}</tbody></table></div>

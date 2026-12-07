@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, AlertTriangle, ShieldAlert, Eye, ChevronDown, Scale, Info, ExternalLink } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ShieldAlert, ChevronDown, Scale, Info, ExternalLink } from "lucide-react";
 import type { AdvancedCheck, AdvancedFinding, AdvancedStatus, ScanData } from "../lib/types";
 import { REGIONS } from "../lib/regions";
 
@@ -11,29 +11,35 @@ const CHECK_ORDER: { id: AdvancedCheck; title: string }[] = [
   { id: "positive_tabindex", title: "Positive tabindex / Focus Order" },
 ];
 
-const STATUS: Record<AdvancedStatus, { label: string; icon: typeof CheckCircle2; text: string; chip: string }> = {
+type VisibleAdvancedStatus = Exclude<AdvancedStatus, "manual_review">;
+type VisibleFinding = AdvancedFinding & { status: VisibleAdvancedStatus };
+
+const STATUS: Record<VisibleAdvancedStatus, { label: string; icon: typeof CheckCircle2; text: string; chip: string }> = {
   finding: { label: "Finding", icon: ShieldAlert, text: "text-rose-400", chip: "bg-rose-500/10 border-rose-500/30 text-rose-300" },
   potential_risk: { label: "Potential Risk", icon: AlertTriangle, text: "text-amber-400", chip: "bg-amber-500/10 border-amber-500/30 text-amber-300" },
-  manual_review: { label: "Manual Review Required", icon: Eye, text: "text-sky-400", chip: "bg-sky-500/10 border-sky-500/30 text-sky-300" },
   pass: { label: "Pass", icon: CheckCircle2, text: "text-emerald-400", chip: "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" },
 };
-const STATUS_ORDER: AdvancedStatus[] = ["finding", "potential_risk", "manual_review", "pass"];
+const STATUS_ORDER: VisibleAdvancedStatus[] = ["finding", "potential_risk", "pass"];
+
+function isVisibleFinding(finding: AdvancedFinding): finding is VisibleFinding {
+  return finding.status !== "manual_review";
+}
 
 export function AdvancedFindingsPanel({ scanData }: { scanData: ScanData }) {
   const [open, setOpen] = useState<AdvancedCheck | null>(null);
-  const [filter, setFilter] = useState<AdvancedStatus | "all">("all");
-  const findings = useMemo(() => scanData.advanced ?? [], [scanData.advanced]);
+  const [filter, setFilter] = useState<VisibleAdvancedStatus | "all">("all");
+  const findings = useMemo(() => (scanData.advanced ?? []).filter(isVisibleFinding), [scanData.advanced]);
   const region = REGIONS.find((r) => r.id === scanData.scan.region);
   const pageById = useMemo(() => new Map(scanData.pages.map((p) => [p.id, p])), [scanData.pages]);
 
   const counts = useMemo(() => {
-    const c: Record<AdvancedStatus, number> = { finding: 0, potential_risk: 0, manual_review: 0, pass: 0 };
+    const c: Record<VisibleAdvancedStatus, number> = { finding: 0, potential_risk: 0, pass: 0 };
     for (const f of findings) c[f.status]++;
     return c;
   }, [findings]);
 
   const byCheck = useMemo(() => {
-    const map = new Map<AdvancedCheck, AdvancedFinding[]>();
+    const map = new Map<AdvancedCheck, VisibleFinding[]>();
     for (const f of findings) {
       if (filter !== "all" && f.status !== filter) continue;
       const list = map.get(f.check_id);

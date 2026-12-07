@@ -194,7 +194,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
     const map = new Map<string, AdvancedFinding[]>();
     if (!isRegionalScan) return map;
     for (const f of scanData.advanced ?? []) {
-      if (f.status === "pass") continue;
+      if (f.status === "pass" || f.status === "manual_review") continue;
       const list = map.get(f.page_id);
       if (list) list.push(f); else map.set(f.page_id, [f]);
     }
@@ -767,7 +767,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                         <div key={f.id} className={`rounded-lg border border-slate-700/40 border-l-2 ${f.status === "finding" ? "border-l-rose-500/60" : f.status === "potential_risk" ? "border-l-amber-500/60" : "border-l-sky-500/60"} bg-slate-900/70 px-3 py-2.5 space-y-1`}>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${f.status === "finding" ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : f.status === "potential_risk" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-sky-500/10 border-sky-500/30 text-sky-300"}`}>
-                              {f.status === "finding" ? "Finding" : f.status === "potential_risk" ? "Potential Risk" : "Manual Review Required"}
+                              {f.status === "finding" ? "Finding" : "Potential Risk"}
                             </span>
                             <span className="text-xs text-slate-500">WCAG {f.wcag}</span>
                           </div>
