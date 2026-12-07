@@ -345,7 +345,6 @@ export function LandingPage({
             "Button labels",
       "Multiple form labels",
       "Broken ARIA References",
-            "Main landmarks",
       "Duplicate IDs",
             "Color contrast",
             "Heading hierarchy",
