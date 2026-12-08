@@ -331,7 +331,6 @@ export function LandingPage({
           {[
             "Image missing alt text",
       "linked image missing alt text",
-            "Document language",
             "Empty links",
             "Page titles",
             "Missing Form labels",
