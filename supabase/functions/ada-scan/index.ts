@@ -178,6 +178,7 @@ Deno.serve(async (req: Request) => {
 // ─── Multi-page scan orchestrator ───
 
 const CONCURRENCY = 8;
+const MAX_PAGE_HTML_LENGTH = 1_048_576;
 const NON_HTML_RE = /\.(pdf|jpg|jpeg|png|gif|svg|css|js|ico|woff2?|ttf|eot|mp4|mp3|zip|docx?|xlsx?|pptx?)$/i;
 
 function normalizeUrl(href: string, baseUrl: string): string | null {
@@ -509,7 +510,7 @@ async function fetchPage(url: string): Promise<PageData> {
   }
 
   const rawHtml = await response.text();
-  const html = rawHtml.length > 204_800 ? rawHtml.slice(0, 204_800) : rawHtml;
+  const html = rawHtml.length > MAX_PAGE_HTML_LENGTH ? rawHtml.slice(0, MAX_PAGE_HTML_LENGTH) : rawHtml;
 
   const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
   const title = titleMatch ? titleMatch[1].trim() : new URL(url).pathname;

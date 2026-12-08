@@ -2,6 +2,8 @@
 // Connects to a remote Chrome/Chromium instance via WebSocket (e.g. Browserless),
 // navigates to the target URL, waits for JS execution, and returns the live DOM.
 
+const MAX_PAGE_HTML_LENGTH = 1_048_576;
+
 export interface PageContent {
   html: string;
   title: string;
@@ -134,6 +136,7 @@ export async function fetchRenderedPage(
     // Let JavaScript settle — wait for network idle (no inflight requests for
     // 1.5 s) or a hard cap of 8 s, whichever comes first.
     await waitForNetworkIdle(sid, 1500, 8000);
+    await new Promise<void>((resolve) => setTimeout(resolve, 500));
 
     const [htmlEval, titleEval, linksEval] = await Promise.all([
       send(
@@ -169,7 +172,7 @@ export async function fetchRenderedPage(
 
     const rawHtml = htmlEval?.result?.value || "";
     const html =
-      (rawHtml.length > 204_800 ? rawHtml.slice(0, 204_800) : rawHtml);
+      (rawHtml.length > MAX_PAGE_HTML_LENGTH ? rawHtml.slice(0, MAX_PAGE_HTML_LENGTH) : rawHtml);
     const title = titleEval?.result?.value || new URL(pageUrl).pathname;
 
     let links: string[] = [];
