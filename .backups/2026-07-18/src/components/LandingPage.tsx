@@ -201,7 +201,6 @@ export function LandingPage({ onStartScan, error, initialUrl = "" }: LandingPage
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-3xl mx-auto">
           {[
             "Image alt text",
-            "Document language",
             "Page titles",
             "Link text",
             "Form labels",
