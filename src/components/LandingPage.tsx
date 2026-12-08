@@ -283,14 +283,7 @@ export function LandingPage({
           <p className="text-sm text-slate-400 leading-relaxed mb-3">
             Automated detection of accessibility barriers based on applicable WCAG Level A and AA success criteria.
           </p>
-          <div className="flex flex-wrap gap-2" aria-label="WCAG principles">
-            {['Perceivable', 'Operable', 'Understandable', 'Robust'].map((principle) => (
-              <span key={principle} className="rounded-lg bg-teal-500/10 px-2.5 py-1.5 text-xs font-medium text-teal-400">
-                {principle}
-              </span>
-            ))}
-          </div>
-        </article>
+       </article>
 
         <div className="grid sm:grid-cols-2 gap-2">
           {REGIONS.map((r) => (
