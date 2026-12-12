@@ -1,11 +1,14 @@
 import { useEffect } from "react";
-import { X, PartyPopper, CheckCircle2, Sparkles } from "lucide-react";
+import { X, PartyPopper, CheckCircle2, Sparkles, Download } from "lucide-react";
+import type { ScanData } from "../lib/types";
+import { generateDeveloperReport } from "../lib/pdfExport";
 
 interface CelebrationModalProps {
   onClose: () => void;
+  scanData: ScanData;
 }
 
-export function CelebrationModal({ onClose }: CelebrationModalProps) {
+export function CelebrationModal({ onClose, scanData }: CelebrationModalProps) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -108,6 +111,15 @@ export function CelebrationModal({ onClose }: CelebrationModalProps) {
             <span className="text-lg text-emerald-400/60 font-mono ml-0.5">/100</span>
           </div>
         </div>
+
+        {/* Download report CTA */}
+        <button
+          onClick={() => generateDeveloperReport(scanData)}
+          className="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-emerald-500/30 text-emerald-300 text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2 mb-3 hover:scale-[1.02] active:scale-[0.98]"
+        >
+          <Download className="w-4 h-4" />
+          Download Report
+        </button>
 
         {/* Back to home button */}
         <button

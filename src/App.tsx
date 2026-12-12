@@ -493,8 +493,8 @@ function App() {
         />
       )}
 
-      {showCelebration && (
-        <CelebrationModal onClose={closeCelebration} />
+      {showCelebration && scanData && (
+        <CelebrationModal scanData={scanData} onClose={closeCelebration} />
       )}
 
       {pendingRescan && (
