@@ -378,7 +378,7 @@ export function generateDeveloperReport(scanData: ScanData) {
         </tr></thead><tbody>${rowsHtml}</tbody></table>
       </div>
     </div>`;
-  }).join("") || `<div class="panel empty">No ADA accessibility issues were detected on any scanned page.</div>`;
+  }).join("");
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -458,6 +458,7 @@ ${brandHeader("Developer Report", "Technical accessibility audit report", scan.s
 
   ${regionalSection(scanData)}
 
+  ${totalPages > 0 ? `
   <div class="sec-head">Page-wise issues<span class="hint">${totalPages} page${totalPages !== 1 ? "s" : ""}</span></div>
   <div class="pages-section" id="pages-container">${pagesHtml}</div>
 
@@ -498,7 +499,7 @@ ${brandHeader("Developer Report", "Technical accessibility audit report", scan.s
     next.onclick=function(){if(cur<pages-1){cur++;render();}};
     render();
   })();
-  </script>` : ''}
+  </script>` : ''}` : ""}
 
   ${footer("Developer Report")}
 </div>
