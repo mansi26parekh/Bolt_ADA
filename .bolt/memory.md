@@ -2,64 +2,58 @@
 
 ## Product intent & audience
 
-- Web accessibility scanning/inspection tool: users create projects, run scans, view results, and share report links.
+- Web accessibility scanning/inspection tool ("IntellADA"): users create projects, run scans, view results, and share report links.
 - Uses WAVE scanning engine; Standard Scan and Regional Compliance (Advanced Accessibility tab) scan modes.
-- Open access mode: visitors use the full flow (create project, scan, view results, share links) without signing up; old projects/scans visible to all visitors.
-- Downloadable reports: Developer Report and Executive Summary, openable offline or emailed.
+- **Accounts are now live (magic-link):** visitors sign up with email, receive a secure sign-in link (no password), and sign in. Same flow for returning users. Auth emails come from the Supabase default sender; custom sender/branding is a possible follow-up.
+- **Per-user project isolation after sign-in:** each user sees only their own projects/scan history (owner-scoped DB policies were pre-existing, just activated). Legacy open-access scans and shared public report links keep working for signed-out visitors.
+- Downloadable reports: Developer Report and Executive Summary, openable offline or emailed; also serve as client-facing deliverables for clean scans (state what was tested and show explicit "no issues found").
 - Regional compliance supported for USA, UK, EU, and Canada frameworks.
-- Reports must also work as client-facing deliverables for clean scans: state what ADA/WCAG checks were tested and show an explicit "no issues found" result.
 
 ## Brand personality & voice
 
 - Production-quality, polished presentation expected (see `.bolt/prompt`).
-- Benefit-oriented, concise copy; wording errors in results treated as polish issues worth fixing.
-- Guided tour copy must match actual scanner behavior.
-- Compliance explanations (country frameworks/laws) written as accessible plain-language summaries.
-- Reports should read as client-ready audit documents, not raw scanner dumps — including when no issues exist.
+- Benefit-oriented, concise copy; wording errors in results treated as polish issues.
+- Guided tour copy must match actual behavior — including the sign-up-first step (explains email-link sign-in and per-account privacy).
+- Compliance explanations written as accessible plain-language summaries.
+- Reports read as client-ready audit documents, not raw scanner dumps — including when no issues exist.
 
 ## Visual design & UX direction
 
-- **Product name is "IntellADA"** with a cropped logo mark (glowing wheelchair-and-ring icon, watermark excluded) beside the wordmark — "Intell" white, "ADA" green. Name stays as real text (not image).
-- Brand palette: dark teal backgrounds with green accents (green rules/badges, soft green glows); anchors report headers too.
-- Logo/name appear in: landing header and footer, sidebar, downloadable report headers, favicon, page title, guided tour, scheduled-scan emails. **Logo removed from the results/report page header (user request) — downloadables keep it.**
-- Logo sizing: landing header ~56px; sidebar and landing footer ~36px; Developer Report header ~72px.
-- Landing page with feature card grids (distinct Lucide icon per card) and ordered "How it works" steps.
-- **Comprehensive Scanning section:** centered "Global Accessibility Compliance" heading and subtitle, four two-column country cards (US, UK, EU, Canada) with flags, short framework labels, plain-language descriptions, closing framework note.
-- **Downloadable report headers:** dark teal background with green bottom line. **Developer Report: boxed panel treatment — logo, "IntellADA" wordmark, and header text flush left inside a roomier box, ~72px logo, ~34px wordmark, larger title/subtitle; score badge right. Executive Summary keeps its original header style.** Header colors set to survive print/PDF.
-- **Audit summary panel (both report types):** sits below the report header; lists what was tested — images/alt text, form labels, link and button names, page language and titles, headings and landmarks, tables and ARIA references (plus regional structure checks for Regional Compliance scans). Clean scans render green success style ("No automated accessibility issues found"); otherwise amber style.
-- **Clean-scan Developer Report ends after the audit summary panel — the "Page-wise issues" section is omitted entirely at zero issues** (its "No ADA accessibility issues were detected on any scanned page." empty state was removed as unreachable). Reports with issues still show the full page-wise breakdown.
-- Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation per tab.
-- Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; clear "nothing found" empty state.
-- **Scan progress UX:** progress bar fills with live counts showing pages discovered vs. scanned from the sitemap (server supplies sitemap total early).
-- **Scan form is identical for Standard Scan and Regional Compliance (user request):** country/framework dropdown and regional info panel removed.
-- **Clean-scan celebration pop-up includes a "Download Report" CTA** (above "Back to Home") so clients can download the branded Developer Report directly on zero-error completion; scan data is passed into the modal. Pop-up otherwise unchanged.
-- Sidebar account section and Sign Up button hidden while auth is off.
+- **"IntellADA"** wordmark with cropped glowing wheelchair-and-ring logo (watermark excluded); "Intell" white, "ADA" green; name stays real text.
+- Palette: dark teal backgrounds, green accents (rules, badges, soft glows); anchors report headers too.
+- Logo/name in landing header/footer, sidebar, report headers, favicon, page title, guided tour, scan emails. **Removed from results/report page header (user request); downloadables keep it.**
+- Logo sizing: landing header ~56px; sidebar/footer ~36px; Developer Report ~72px.
+- Landing: feature card grids (distinct Lucide icons), ordered "How it works" steps; Comprehensive Scanning section with four two-column country cards (US, UK, EU, Canada).
+- **Signed-out state:** green Sign Up button in header is the highlighted first tour stop for new visitors. **Signed-in state:** header button becomes "My Profile"; sidebar gains account section with My Profile (display name), Change Email, Sign Out.
+- Downloadable report headers: dark teal with green bottom line; Developer Report uses boxed flush-left panel treatment; Executive Summary keeps original style; header colors survive print/PDF.
+- Audit summary panel (both report types) lists what was tested; green "no issues" style on clean scans, amber otherwise.
+- Clean-scan Developer Report omits the page-wise issues section entirely at zero issues.
+- Report tabs: All Pages, Affected Pages, Regional Compliance (Regional mode only); strict tab isolation. Severity cards filter page list with clear empty states.
+- Scan progress: live counts of pages discovered vs. scanned from sitemap.
+- Scan form identical for Standard and Regional Compliance (no country dropdown).
+- Clean-scan celebration pop-up includes a "Download Report" CTA above "Back to Home".
 - Keep section copy/layout stable when adding features; don't restructure unrelated sections.
 
 ## Decisions, constraints & rationale
 
-- Tech stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React; no extra packages unless requested (per `.bolt/prompt`).
-- **"Manual Review Required" hidden everywhere (user request):** excluded from regional results view, page-level regional details, and both downloadable report types. Display-only filter; stored findings and detection rules unchanged. Regional-only status types tightened to keep the hidden status out of type signatures.
-- Regional scans use the default (USA) framework; both scan modes share one form. Regional Compliance runs five checks: Duplicate IDs, Heading Structure, Landmarks, Table Headers, Positive tabindex/Focus Order. Check list must not be extended (Color Contrast removed earlier).
-- Legacy reports with stored Color Contrast results: kept in storage but hidden everywhere at load time via a filter where reports are loaded.
-- Regional reports include a dedicated compliance section (both downloadable report types, before issue details): framework, purpose, status totals, and individual check findings.
-- **Clean-scan report content (user request):** both downloadable reports gain the audit summary panel + explicit no-issues message. Display-only — no scanning logic, stored results, or scores touched.
-- **Clean-scan report trimming (user request):** Developer Report omits page-wise issues at zero issues so the celebration pop-up download reads as a finished client deliverable; empty-state fallback removed as dead code.
-- **Pop-up download CTA (user request):** the celebration modal reuses the same Developer Report download available from the Share menu; no changes to pop-up or scanning logic beyond passing scan data in.
-- Retest ("Re-test? Yes") panel: artificial focus timer removed so it opens quickly.
-- Downloaded reports are self-contained: logo embedded as text/inline data in report code (Vite inlining failed); guarantees offline/email display.
-- Scanner progress changes are server-backed and deployed so new scans get live sitemap totals.
-- **Scanner capture pipeline fixed and deployed:** pages were capped at 200 KB and analysis ran immediately after network idle, dropping late/dynamic content. Fixes: raised page size cap, added short settling period after network idle; scanner redeployed, tests pass.
-- Auth/signup disabled pending manager approval; all projects/history shared across visitors — accepted trade-off until accounts return.
-- "Failed to fetch" after redeploy was preview-browser transient; server CORS/headers correct.
-- Test data used for verification is removed afterward; re-check updated JSX sections after edits. Type check and production build pass on report changes.
+- Tech stack: Vite + React (JSX), Tailwind, hooks, Lucide React; no extra packages unless requested (per `.bolt/prompt`).
+- **Auth re-enabled via single flag;** account dialog with magic-link already existed but was switched off. Backend was pre-prepared: owner-scoped DB policies alongside temporary open-access ones; scanner assigns ownership; profile row creation handled (trigger exists since insert policy is deny-by-default).
+- Frontend-only work for auth rollout: enabled flag, tour anchor on Sign Up button, sign-up step added as first tour stop, tour copy updated for sign-in requirement.
+- "Manual Review Required" hidden everywhere (display-only filter; stored findings unchanged); regional status types tightened accordingly.
+- Regional scans use default (USA) framework; five fixed checks (Duplicate IDs, Heading Structure, Landmarks, Table Headers, Positive tabindex/Focus Order) — list must not be extended.
+- Legacy stored Color Contrast results kept in storage but hidden at load time.
+- Retest panel: artificial focus timer removed so it opens quickly.
+- Downloaded reports self-contained: logo embedded as text/inline data (Vite inlining failed) for offline/email display.
+- Scanner capture pipeline fixed and deployed (raised 200 KB page cap; settling period after network idle).
+- "Failed to fetch" after redeploy was preview-browser transient; CORS/headers correct.
+- Test data removed after verification; re-check updated JSX after edits; type check and production build pass.
 
 ## Open questions & assumptions
 
-- Whether other pages beyond the landing page exist is unknown.
-- Sign-up re-enable timing depends on manager approval.
-- Migration plan for shared projects once accounts return is undefined.
-- Old stored reports stay with legacy (hidden) contrast and manual-review results; assumed no retroactive re-scan needed.
-- With the dropdown removed, UK/EU/Canada regional scans are no longer reachable from the UI — presumed acceptable since default is USA; confirm whether users still need a way to pick other frameworks.
-- Credtrio.com returned an "Account Suspended" page during investigation; user asked to re-scan once available. Unconfirmed whether the capture fix resolves missed findings on that site — needs a fresh scan.
-- Not yet visually confirmed in browser: trimmed clean-scan Developer Report (no page-wise issues), pop-up Download Report CTA, audit summary panel on clean-scan reports, identical Standard/Regional scan form, re…
+- Migration plan for legacy shared/public projects now that accounts are live is undefined.
+- Whether signed-out visitors should still create projects or only view shared links is unresolved.
+- Custom email sender/IntellADA-branded magic-link emails proposed as follow-up — not confirmed.
+- UK/EU/Canada regional scans unreachable from UI (dropdown removed; default USA) — presumed acceptable, unconfirmed.
+- Old stored reports keep hidden legacy results; assumed no retroactive re-scan needed.
+- Credtrio.com was suspended during investigation; user asked to re-scan once available — needs fresh scan to verify capture fix.
+- Not yet visually confirmed in browser: trimmed clean-scan Developer Report, pop-up Download CTA, audit summary panel on clean scans, identical scan form, re-enabled signup flow, updated tour.
