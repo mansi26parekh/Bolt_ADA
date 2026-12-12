@@ -134,6 +134,15 @@ a{color:var(--brand-strong);text-decoration:none}
 .regional-table tr:last-child td{border-bottom:none}
 .regional-status{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
 .regional-finding{color:#be123c;background:#fff1f2;border:1px solid #fecdd3}.regional-risk{color:#b45309;background:#fffbeb;border:1px solid #fde68a}.regional-pass{color:#047857;background:#ecfdf5;border:1px solid #a7f3d0}
+.audit-summary{padding:18px 20px;border-radius:16px;border:1px solid var(--brand-line);background:linear-gradient(135deg,var(--brand-soft),#f0fdfa);margin-bottom:32px;break-inside:avoid}
+.audit-summary.has-findings{border-color:#fde68a;background:linear-gradient(135deg,#fffbeb,#fff7ed)}
+.audit-summary-title{font-size:15px;font-weight:700;color:#134e4a;margin-bottom:5px}
+.audit-summary.has-findings .audit-summary-title{color:#92400e}
+.audit-summary-copy{font-size:12px;color:#33635e;line-height:1.65;max-width:900px}
+.audit-summary.has-findings .audit-summary-copy{color:#7c4a1d}
+.audit-checks{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.audit-check{padding:5px 9px;border-radius:8px;background:rgba(16,185,129,.1);color:#047857;border:1px solid rgba(16,185,129,.2);font-size:11px;font-weight:600}
+.audit-summary.has-findings .audit-check{background:rgba(217,119,6,.08);color:#92400e;border-color:rgba(217,119,6,.2)}
 @media (max-width:640px){.wrap{padding:24px 16px 40px}}
 @media print{body{background:#fff}.wrap{padding:24px 0 0}.stat,.panel{box-shadow:none}.stat:hover{transform:none}}
 ${BRAND_CSS}
@@ -156,6 +165,33 @@ function severityStats(counts: Record<ImpactLevel, number>) {
       <div class="bar"><span style="width:${pct(counts[lvl], total)}%"></span></div>
     </div>`;
   }).join("");
+}
+
+function auditSummary(scanData: ScanData, totalIssues: number): string {
+  const regionalIssues = scanData.scan.scan_mode === "regional"
+    ? (scanData.advanced ?? []).filter((finding) => finding.status === "finding" || finding.status === "potential_risk").length
+    : 0;
+  const clean = totalIssues === 0 && regionalIssues === 0;
+  const regionalChecks = scanData.scan.scan_mode === "regional"
+    ? '<span class="audit-check">Regional structure checks</span>'
+    : "";
+  const title = clean ? "No automated accessibility issues found" : "Automated accessibility issues identified";
+  const copy = clean
+    ? `IntellADA tested ${scanData.scan.pages_scanned} page${scanData.scan.pages_scanned !== 1 ? "s" : ""} for barriers aligned with ADA and WCAG Level A and AA success criteria. No automated issues were found in the tested pages. This report is an automated assessment, not a legal compliance certification.`
+    : `IntellADA tested ${scanData.scan.pages_scanned} page${scanData.scan.pages_scanned !== 1 ? "s" : ""} for barriers aligned with ADA and WCAG Level A and AA success criteria. The findings in this report identify issues that should be reviewed and addressed.`;
+  return `<div class="audit-summary${clean ? "" : " has-findings"}">
+    <div class="audit-summary-title">${title}</div>
+    <p class="audit-summary-copy">${copy}</p>
+    <div class="audit-checks">
+      <span class="audit-check">Images and alternative text</span>
+      <span class="audit-check">Form labels</span>
+      <span class="audit-check">Link and button names</span>
+      <span class="audit-check">Page language and titles</span>
+      <span class="audit-check">Headings and landmarks</span>
+      <span class="audit-check">Tables and ARIA references</span>
+      ${regionalChecks}
+    </div>
+  </div>`;
 }
 
 function regionalSection(scanData: ScanData): string {
@@ -342,7 +378,7 @@ export function generateDeveloperReport(scanData: ScanData) {
         </tr></thead><tbody>${rowsHtml}</tbody></table>
       </div>
     </div>`;
-  }).join("") || `<div class="panel empty">No violations detected.</div>`;
+  }).join("") || `<div class="panel empty">No ADA accessibility issues were detected on any scanned page.</div>`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -417,6 +453,8 @@ ${brandHeader("Developer Report", "Technical accessibility audit report", scan.s
       ${severityStats(counts)}
     </div>
   </div>
+
+  ${auditSummary(scanData, totalIssues)}
 
   ${regionalSection(scanData)}
 
@@ -559,6 +597,8 @@ export function generateClientReport(scanData: ScanData) {
           </div>
         </div>
       </div>
+
+      ${auditSummary(scanData, counts.critical + counts.serious + counts.moderate + counts.minor)}
 
       ${regionalSection(scanData)}
 
