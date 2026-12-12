@@ -1,7 +1,15 @@
 import type { TourStep } from "../components/TourOverlay";
-import { SCHEDULE_SCANS_ENABLED } from "./features";
+import { ACCOUNTS_ENABLED, SCHEDULE_SCANS_ENABLED } from "./features";
 
 export const landingTourSteps: TourStep[] = [
+  ...(ACCOUNTS_ENABLED
+    ? [{
+        selector: "[data-tour='signup-btn']",
+        title: "Create Your Free Account",
+        body: "Start here. Click Sign Up and enter your email — we'll send you a secure sign-in link (no password needed). Each account keeps its own projects and scan history private.",
+        placement: "bottom",
+      } as TourStep]
+    : []),
   {
     selector: "[data-tour='landing-brand']",
     title: "Welcome to IntellADA",

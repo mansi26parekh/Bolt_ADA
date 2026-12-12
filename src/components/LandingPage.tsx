@@ -106,7 +106,7 @@ export function LandingPage({
             <div className="flex items-center gap-4 text-sm text-slate-400">
               <a href="#features" className="hidden sm:block hover:text-white transition-colors">Features</a>
               <a href="#how-it-works" className="hidden sm:block hover:text-white transition-colors">How It Works</a>
-              {onAccount && <button onClick={onAccount} className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500">{signedIn ? "My Profile" : "Sign Up"}</button>}
+              {onAccount && <button onClick={onAccount} data-tour="signup-btn" className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500">{signedIn ? "My Profile" : "Sign Up"}</button>}
             </div>
           </nav>
 
