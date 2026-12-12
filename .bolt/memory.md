@@ -27,12 +27,12 @@
 - **Comprehensive Scanning section:** centered "Global Accessibility Compliance" heading and subtitle, four two-column country cards (US, UK, EU, Canada) with flags, short framework labels, plain-language descriptions, closing framework note.
 - **Downloadable report headers:** dark teal background with green bottom line. **Developer Report: boxed panel treatment — logo, "IntellADA" wordmark, and header text flush left inside a roomier box, ~72px logo, ~34px wordmark, larger title/subtitle; score badge right. Executive Summary keeps its original header style.** Header colors set to survive print/PDF.
 - **Audit summary panel (both report types):** sits below the report header; lists what was tested — images/alt text, form labels, link and button names, page language and titles, headings and landmarks, tables and ARIA references (plus regional structure checks for Regional Compliance scans). Clean scans render green success style ("No automated accessibility issues found"); otherwise amber style.
-- Developer Report page-wise issues list empty state: "No ADA accessibility issues were detected on any scanned page."
+- **Clean-scan Developer Report ends after the audit summary panel — the "Page-wise issues" section is omitted entirely at zero issues** (its "No ADA accessibility issues were detected on any scanned page." empty state was removed as unreachable). Reports with issues still show the full page-wise breakdown.
 - Report tabs: All Pages, Affected Pages, Regional Compliance (selectable only in Regional Compliance mode). Strict content isolation per tab.
 - Severity cards (Critical/Serious/Moderate/Minor) filter the page list on click; clear "nothing found" empty state.
 - **Scan progress UX:** progress bar fills with live counts showing pages discovered vs. scanned from the sitemap (server supplies sitemap total early).
 - **Scan form is identical for Standard Scan and Regional Compliance (user request):** country/framework dropdown and regional info panel removed.
-- **Clean-scan celebration pop-up now includes a "Download Report" CTA** (above "Back to Home") so clients can download the branded Developer Report directly on zero-error completion; scan data is passed into the modal. Pop-up otherwise unchanged.
+- **Clean-scan celebration pop-up includes a "Download Report" CTA** (above "Back to Home") so clients can download the branded Developer Report directly on zero-error completion; scan data is passed into the modal. Pop-up otherwise unchanged.
 - Sidebar account section and Sign Up button hidden while auth is off.
 - Keep section copy/layout stable when adding features; don't restructure unrelated sections.
 
@@ -44,7 +44,8 @@
 - Legacy reports with stored Color Contrast results: kept in storage but hidden everywhere at load time via a filter where reports are loaded.
 - Regional reports include a dedicated compliance section (both downloadable report types, before issue details): framework, purpose, status totals, and individual check findings.
 - **Clean-scan report content (user request):** both downloadable reports gain the audit summary panel + explicit no-issues message. Display-only — no scanning logic, stored results, or scores touched.
-- **Pop-up download CTA (user request):** the celebration modal for zero-error scans reuses the same Developer Report download available from the Share menu; no changes to pop-up or scanning logic beyond passing scan data in.
+- **Clean-scan report trimming (user request):** Developer Report omits page-wise issues at zero issues so the celebration pop-up download reads as a finished client deliverable; empty-state fallback removed as dead code.
+- **Pop-up download CTA (user request):** the celebration modal reuses the same Developer Report download available from the Share menu; no changes to pop-up or scanning logic beyond passing scan data in.
 - Retest ("Re-test? Yes") panel: artificial focus timer removed so it opens quickly.
 - Downloaded reports are self-contained: logo embedded as text/inline data in report code (Vite inlining failed); guarantees offline/email display.
 - Scanner progress changes are server-backed and deployed so new scans get live sitemap totals.
@@ -61,5 +62,4 @@
 - Old stored reports stay with legacy (hidden) contrast and manual-review results; assumed no retroactive re-scan needed.
 - With the dropdown removed, UK/EU/Canada regional scans are no longer reachable from the UI — presumed acceptable since default is USA; confirm whether users still need a way to pick other frameworks.
 - Credtrio.com returned an "Account Suspended" page during investigation; user asked to re-scan once available. Unconfirmed whether the capture fix resolves missed findings on that site — needs a fresh scan.
-- Not yet visually confirmed in browser: pop-up Download Report CTA on clean scans, audit summary panel on clean-scan reports, identical Standard/Regional scan form, redesigned Comprehensive Scanning section, Developer Report boxed header, live sitemap progress bar, faster retest panel, logo removal from results header, regional report section, Manual Review Required hiding, and new scanner capture behavior (code review, tests, type check, and production build are clean).
-- Older unverified items: tab isolation behavior, contrast-removal acceptance, IntellADA branding/logo sizing in preview, …
+- Not yet visually confirmed in browser: trimmed clean-scan Developer Report (no page-wise issues), pop-up Download Report CTA, audit summary panel on clean-scan reports, identical Standard/Regional scan form, re…
