@@ -431,7 +431,8 @@ function App() {
             onProfile={() => setAccountMode("profile")}
             onChangeEmail={() => setAccountMode("email")}
             onSignOut={() => void signOut()}
-            showAccount={ACCOUNTS_ENABLED && Boolean(account.user)}            mobileOpen={mobileSidebarOpen}
+            showAccount={ACCOUNTS_ENABLED && Boolean(account.user)}
+            mobileOpen={mobileSidebarOpen}
             onMobileClose={() => setMobileSidebarOpen(false)}
           />
         </>
