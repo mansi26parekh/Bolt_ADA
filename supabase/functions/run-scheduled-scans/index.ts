@@ -232,7 +232,8 @@ Deno.serve(async (req: Request) => {
           .update({ last_scan_id: scanId })
           .eq("id", project.id);
 
-        await supabase.from("shared_reports").upsert({ scan_id: scanId }, { onConflict: "scan_id" });
+        // Scheduled reports are NOT published to a public link: sharing stays an
+        // explicit action the owner takes from the report screen.
 
         // 4. Build severity counts
         const severityCounts: Record<string, number> = {

@@ -16,6 +16,7 @@ import {
   Monitor,
 } from "lucide-react";
 import type { ScanResult } from "../lib/types";
+import { supabase } from "../lib/supabase";
 
 const PROXY_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-page`;
 
@@ -224,11 +225,17 @@ export function PreviewModal({ result, pageUrl, onClose }: PreviewModalProps) {
 
     const load = async () => {
       try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) {
+          if (!revoked) setFetchError("Sign in to preview this page.");
+          return;
+        }
         const res = await fetch(
           `${PROXY_BASE}?url=${encodeURIComponent(pageUrl)}`,
           {
             headers: {
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+              Authorization: `Bearer ${accessToken}`,
               apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
             },
           }
@@ -240,7 +247,8 @@ export function PreviewModal({ result, pageUrl, onClose }: PreviewModalProps) {
         currentBlob = URL.createObjectURL(blob);
         setBlobUrl(currentBlob);
       } catch (err) {
-        if (!revoked) setFetchError(String(err));
+        console.error("Preview load failed:", err);
+        if (!revoked) setFetchError("This page could not be loaded for preview.");
       }
     };
 
@@ -263,6 +271,9 @@ export function PreviewModal({ result, pageUrl, onClose }: PreviewModalProps) {
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
+      // Only the preview iframe may drive this panel (its blob document has an
+      // opaque origin, so the window identity is the check that applies).
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       if (e.data?.type === "ada-ready") sendHighlight();
       if (e.data?.type === "ada-found") { setHiddenTarget(Boolean(e.data.hidden)); setStatus("ready"); }
       if (e.data?.type === "ada-not-found") setStatus("not-found");

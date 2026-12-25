@@ -3,15 +3,15 @@
   "functions": {
     "ada-scan": {
       "hasChanged": false,
-      "hash": "96814da437c84a88f0e08831f2add21f217b2fadea5136bee4bb0f51ed385527"
+      "hash": "b42131d9a0d365a07392f184a5de6048c624053f032ce2bf4b08c8f1cbead250"
     },
     "fetch-page": {
       "hasChanged": false,
-      "hash": "5305a719dacdef4b7175f96f83be117541a2939bb33b6cd7c6c8d50201ea6ba6"
+      "hash": "197d9d26f5caa80a5860faacbe2d300f47163372020caec3bfecc4035c35f769"
     },
     "run-scheduled-scans": {
       "hasChanged": false,
-      "hash": "4d492bb4c8cccacb56f361fe71f8b7bd72e0969e1823068df5a80a2d5b4643c0"
+      "hash": "517ad77a32f1560debd2a69247dea125c84ec509dd1233e30d16887d15d686cf"
     },
     "suggest-alt-text": {
       "hasChanged": false,

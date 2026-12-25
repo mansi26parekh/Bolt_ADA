@@ -1,10 +1,72 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
+
+// Block loopback, private, link-local and internal hostnames so the preview
+// proxy cannot be used to reach the platform's internal network.
+function isBlockedHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (h === "::1" || h === "::" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+function allowedUrl(raw: string): URL | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  if (isBlockedHost(u.hostname)) return null;
+  return u;
+}
+
+// Follow redirects by hand so every hop is re-validated against the block list.
+async function safeFetch(rawUrl: string): Promise<{ res: Response; finalUrl: string } | null> {
+  let current = rawUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    if (!allowedUrl(current)) return null;
+    const res = await fetch(current, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) return null;
+      try {
+        current = new URL(loc, current).toString();
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    return { res, finalUrl: current };
+  }
+  return null;
+}
 
 const HIGHLIGHT_SCRIPT = `<script>
 (function () {
@@ -254,65 +316,72 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
-  const targetUrl = new URL(req.url).searchParams.get("url");
-  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
-    return new Response(JSON.stringify({ error: "Missing or invalid url parameter" }), {
-      status: 400,
+  const fail = (message: string, status: number) =>
+    new Response(JSON.stringify({ error: message }), {
+      status,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  }
 
-  let html: string;
-  let finalUrl = targetUrl;
   try {
-    const res = await fetch(targetUrl, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(20_000),
-    });
-    html = await res.text();
-    if (res.url) finalUrl = res.url;
-  } catch (err) {
-    return new Response(JSON.stringify({ error: `Fetch failed: ${String(err)}` }), {
-      status: 502,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+    // Signed-in callers only: the anon key alone must not be able to make the
+    // server fetch an arbitrary address.
+    const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    if (!token || token === anonKey) return fail("Sign in required", 401);
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const { data: identity } = await supabase.auth.getUser(token);
+    if (!identity.user) return fail("Sign in required", 401);
 
-  // Strip CSP meta tags so the injected highlight script can run inside the
-  // blob-URL iframe (the original site's CSP would otherwise block inline scripts)
-  html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, "");
+    const targetUrl = new URL(req.url).searchParams.get("url");
+    if (!targetUrl || !allowedUrl(targetUrl)) return fail("That address cannot be previewed", 400);
 
-  // Inject <base> so relative URLs resolve against the original origin
-  const baseHref = finalUrl.replace(/"/g, "%22");
-  const baseTag = `<base href="${baseHref}">`;
-  if (!/<base\b/i.test(html)) {
-    if (/<head[^>]*>/i.test(html)) {
-      html = html.replace(/(<head[^>]*>)/i, `$1${baseTag}`);
-    } else {
-      html = baseTag + html;
+    const fetched = await safeFetch(targetUrl).catch(() => null);
+    if (!fetched) return fail("That page could not be loaded", 502);
+
+    let html = await fetched.res.text();
+    const finalUrl = fetched.finalUrl;
+
+    // Strip CSP meta tags so the injected highlight script can run inside the
+    // blob-URL iframe (the original site's CSP would otherwise block inline scripts)
+    html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, "");
+
+    // Inject <base> so relative URLs resolve against the original origin
+    const baseHref = finalUrl.replace(/"/g, "%22");
+    const baseTag = `<base href="${baseHref}">`;
+    if (!/<base\b/i.test(html)) {
+      if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/(<head[^>]*>)/i, `$1${baseTag}`);
+      } else {
+        html = baseTag + html;
+      }
     }
-  }
 
-  // Inject highlight script before </body>; fall back to appending
-  if (/<\/body>/i.test(html)) {
-    html = html.replace(/<\/body>/i, `${HIGHLIGHT_SCRIPT}</body>`);
-  } else {
-    html += HIGHLIGHT_SCRIPT;
-  }
+    // Inject highlight script before </body>; fall back to appending
+    if (/<\/body>/i.test(html)) {
+      html = html.replace(/<\/body>/i, `${HIGHLIGHT_SCRIPT}</body>`);
+    } else {
+      html += HIGHLIGHT_SCRIPT;
+    }
 
-  return new Response(html, {
-    status: 200,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "text/html; charset=utf-8",
-      // Allow our app to embed this in an iframe
-      "X-Frame-Options": "ALLOWALL",
-      "Content-Security-Policy": "frame-ancestors *",
-    },
-  });
+    // The app reads this as text and builds its own blob document, so the
+    // markup is returned as a non-renderable payload: serving it as text/html
+    // from this origin would let any third-party page run scripts here.
+    return new Response(html, {
+      status: 200,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "attachment; filename=\"preview.txt\"",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "sandbox; frame-ancestors 'none'",
+      },
+    });
+  } catch (err) {
+    console.error("fetch-page error:", err);
+    return fail("That page could not be loaded", 502);
+  }
 });

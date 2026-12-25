@@ -22,6 +22,35 @@ const TRACKING_PARAMS_SET = new Set([
   "ref","fbclid","gclid","source","affiliate","tracking",
 ]);
 
+// Scans must stay on the public internet: loopback, private, link-local and
+// internal hostnames are refused so a scan cannot read the internal network.
+function isBlockedHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (h === "::1" || h === "::" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+function isScannableUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    return !isBlockedHost(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -110,7 +139,12 @@ Deno.serve(async (req: Request) => {
       const { data: project } = await supabase.from("projects").select("id,user_id").eq("id", body.projectId).maybeSingle();
       if (!project || (!project.user_id || (!internal && project.user_id !== identity.user?.id))) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const targetUrl = body.url;
-      const maxDepth = body.maxDepth || 3;
+      // Clamp caller-supplied crawl limits so a crafted request cannot ask for
+      // an unbounded crawl.
+      const requestedDepth = Number(body.maxDepth);
+      const maxDepth = Number.isFinite(requestedDepth)
+        ? Math.min(Math.max(Math.trunc(requestedDepth), 0), 5)
+        : 3;
       const scanMode = body.mode === "regional" ? "regional" : "standard";
       if (scanMode === "regional" && !isRegion(body.region)) {
         return new Response(JSON.stringify({ error: "Select a region for Regional Compliance" }), {
@@ -122,6 +156,13 @@ Deno.serve(async (req: Request) => {
 
       if (!targetUrl) {
         return new Response(JSON.stringify({ error: "URL is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!isScannableUrl(/^https?:\/\//i.test(targetUrl) ? targetUrl : `https://${targetUrl}`)) {
+        return new Response(JSON.stringify({ error: "That address cannot be scanned" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -139,7 +180,10 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const maxPages: number = body.maxPages || Infinity;
+      const requestedPages = Number(body.maxPages);
+      const maxPages: number = Number.isFinite(requestedPages)
+        ? Math.min(Math.max(Math.trunc(requestedPages), 1), 2000)
+        : Infinity;
 
       EdgeRuntime.waitUntil(
         (async () => {
@@ -185,6 +229,7 @@ function normalizeUrl(href: string, baseUrl: string): string | null {
     const base = new URL(baseUrl);
     const resolved = new URL(href, base);
     if (!["http:", "https:"].includes(resolved.protocol)) return null;
+    if (isBlockedHost(resolved.hostname)) return null;
     resolved.hash = "";
     let normalized = resolved.toString();
     if (normalized.endsWith("/") && normalized.length > base.origin.length + 1) {
