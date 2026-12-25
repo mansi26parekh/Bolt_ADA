@@ -30,6 +30,7 @@ import { HelpCircle } from "lucide-react";
 import type { Project, ScanData, ScanOptions, ScheduledScan, Recurrence } from "./lib/types";
 import { useAccount } from "./hooks/useAccount";
 import { AccountDialog } from "./components/AccountDialog";
+import { UsernameDialog } from "./components/UsernameDialog";
 import { supabase } from "./lib/supabase";
 import { ACCOUNTS_ENABLED, SCHEDULE_SCANS_ENABLED } from "./lib/features";
 
@@ -478,6 +479,7 @@ function App() {
       </div>
 
       {ACCOUNTS_ENABLED && accountMode && <AccountDialog key={`${accountMode}-${account.user?.id}`} user={account.user} name={account.name} mode={accountMode} onClose={() => setAccountMode(null)} onName={account.setName} onMode={setAccountMode} onSignOut={() => void signOut()} />}
+      {ACCOUNTS_ENABLED && !accountMode && account.user && account.needsUsername && <UsernameDialog user={account.user} onName={account.setName} onSignOut={() => void signOut()} />}
       {account.notice && <Toast message={account.notice} onDismiss={() => account.setNotice("")} />}
       {toastMessage && (
         <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
