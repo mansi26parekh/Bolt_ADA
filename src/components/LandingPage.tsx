@@ -8,6 +8,7 @@ import {
   ChevronRight,
   AlertCircle,
   ChevronDown,
+  UserRound,
 } from "lucide-react";
 import type { Project, ScanMode, ScanOptions } from "../lib/types";
 import { REGIONS } from "../lib/regions";
@@ -20,6 +21,7 @@ interface LandingPageProps {
   projects?: Project[];
   onSelectProject?: (project: Project) => void;
   onAccount?: () => void;
+  accountName?: string;
   signedIn: boolean;
 }
 
@@ -30,6 +32,7 @@ export function LandingPage({
   projects = [],
   onSelectProject,
   onAccount,
+  accountName = "",
   signedIn,
 }: LandingPageProps) {
   const [url, setUrl] = useState(initialUrl);
@@ -106,7 +109,7 @@ export function LandingPage({
             <div className="flex items-center gap-4 text-sm text-slate-400">
               <a href="#features" className="hidden sm:block hover:text-white transition-colors">Features</a>
               <a href="#how-it-works" className="hidden sm:block hover:text-white transition-colors">How It Works</a>
-              {onAccount && <button onClick={onAccount} data-tour="signup-btn" className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500">{signedIn ? "My Profile" : "Sign Up"}</button>}
+              {onAccount && <button onClick={onAccount} data-tour="signup-btn" className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500 transition-colors"><UserRound className="w-4 h-4" />{signedIn ? accountName || "My Profile" : "Sign Up"}</button>}
             </div>
           </nav>
 

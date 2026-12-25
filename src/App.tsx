@@ -429,7 +429,6 @@ function App() {
             accountName={account.name}
             accountEmail={maskedEmail}
             onProfile={() => setAccountMode("profile")}
-            onChangeEmail={() => setAccountMode("email")}
             onSignOut={() => void signOut()}
             showAccount={ACCOUNTS_ENABLED && Boolean(account.user)}
             mobileOpen={mobileSidebarOpen}
@@ -469,6 +468,7 @@ function App() {
         ) : (
           <LandingPage
             onAccount={ACCOUNTS_ENABLED ? () => { setTourActive(false); setAccountMode(account.user ? "profile" : "signin"); } : undefined}
+            accountName={account.name}
             signedIn={Boolean(account.user)}
             onStartScan={handleStartScan}
             error={error}

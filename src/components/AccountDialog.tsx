@@ -1,10 +1,22 @@
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Mail, UserCircle, X, Loader2 } from "lucide-react";
+import { Mail, UserRound, LogOut, X, Loader2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+
+function getInitials(name: string, email: string): string {
+  const source = name.trim() || email.split("@")[0] || "User";
+  const initials = source
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return initials || "U";
+}
 
 export function AccountDialog({ user, name, mode, onClose, onName, onMode, onSignOut }: { user: User | null; name: string; mode: "signin" | "profile" | "email"; onClose: () => void; onName: (name: string) => void; onMode: (mode: "email") => void; onSignOut: () => void }) {
   const [value, setValue] = useState(mode === "profile" ? name : "");
+  const initials = getInitials(name, user?.email ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
@@ -32,14 +44,28 @@ export function AccountDialog({ user, name, mode, onClose, onName, onMode, onSig
   };
   return <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-4" role="presentation">
     <section role="dialog" aria-modal="true" aria-labelledby="account-title" className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
-      <div className="flex items-center justify-between mb-4"><UserCircle className="text-emerald-400 w-8 h-8" /><button onClick={onClose} aria-label="Close account dialog" className="p-2 text-slate-300 hover:text-white"><X size={20} /></button></div>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-sm font-bold" aria-hidden="true">
+            {mode === "signin" ? <UserRound className="w-5 h-5" /> : initials}
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Account</p>
+            <p className="text-sm font-semibold text-white">{mode === "profile" && name.trim() ? name : mode === "email" ? "Change Email" : "IntellADA"}</p>
+          </div>
+        </div>
+        <button onClick={onClose} aria-label="Close account dialog" className="p-2 text-slate-300 hover:text-white"><X size={20} /></button>
+      </div>
       <h2 id="account-title" className="text-xl font-semibold mb-2">{mode === "signin" ? "Sign Up" : mode === "email" ? "Change Email" : "My Profile"}</h2>
       <p className="text-sm text-slate-300 leading-relaxed mb-6">{mode === "signin" ? "Enter your email to create an account or return to your projects. No password needed." : mode === "email" ? "Verify your new email before it replaces your registered address." : user?.email}</p>
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm">{mode === "profile" ? "Display name" : "Email address"}<input autoFocus required={mode !== "profile"} maxLength={mode === "profile" ? 80 : 254} type={mode === "profile" ? "text" : "email"} autoComplete={mode === "profile" ? "name" : "email"} value={value} onChange={e => { setValue(e.target.value); setSent(false); }} className="mt-2 w-full rounded-lg bg-slate-950 border border-slate-600 px-4 py-3 text-white focus:outline-none focus:border-emerald-400" /></label>
         <button disabled={busy || sent} className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-3 text-white font-medium">{busy ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}{mode === "profile" ? "Save Profile" : mode === "email" ? "Send Verification Link" : "Send Sign-in Link"}</button>
       </form>
-      {mode === "profile" && <div className="mt-4 flex gap-4 text-sm text-slate-200"><button onClick={() => onMode("email")} className="hover:text-white">Change Email</button><button onClick={onSignOut} className="hover:text-white">Sign Out</button></div>}
+      {mode === "profile" && <div className="mt-4 flex flex-wrap gap-2 text-sm text-slate-200">
+        <button onClick={() => onMode("email")} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 hover:border-emerald-500/50 hover:text-white transition-colors"><Mail className="w-4 h-4 text-emerald-400" />Change Email</button>
+        <button onClick={onSignOut} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 hover:border-slate-500 hover:text-white transition-colors"><LogOut className="w-4 h-4 text-slate-400" />Sign Out</button>
+      </div>}
       {message && <p role="status" className="mt-4 text-sm leading-relaxed text-slate-200">{message}</p>}
     </section>
   </div>;

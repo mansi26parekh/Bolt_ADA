@@ -1,4 +1,4 @@
-import { FolderOpen, Folder, Plus, X, Menu, UserCircle } from "lucide-react";
+import { FolderOpen, Folder, Plus, X, Menu, UserRound, LogOut } from "lucide-react";
 import type { Project } from "../lib/types";
 import { BrandLogo } from "./BrandLogo";
 
@@ -11,14 +11,27 @@ interface SidebarProps {
   accountName: string;
   accountEmail: string;
   onProfile: () => void;
-  onChangeEmail: () => void;
   onSignOut: () => void;
   showAccount: boolean;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
 }
 
-export function Sidebar({ projects, activeProjectId, onSelectProject, onDeleteProject, onNewScan, accountName, accountEmail, onProfile, onChangeEmail, onSignOut, showAccount, mobileOpen, onMobileClose }: SidebarProps) {
+function getInitials(name: string, email: string): string {
+  const source = name.trim() || email.split("@")[0] || "User";
+  const initials = source
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return initials || "U";
+}
+
+export function Sidebar({ projects, activeProjectId, onSelectProject, onDeleteProject, onNewScan, accountName, accountEmail, onProfile, onSignOut, showAccount, mobileOpen, onMobileClose }: SidebarProps) {
+  const displayName = accountName.trim() || "My Profile";
+  const initials = getInitials(accountName, accountEmail);
+
   return (
     <>
     {mobileOpen && (
@@ -94,12 +107,27 @@ export function Sidebar({ projects, activeProjectId, onSelectProject, onDeletePr
         )}
       </div>
       {showAccount && (
-      <div className="shrink-0 border-t border-slate-800/60 p-4 text-sm text-slate-300">
-        <div className="flex items-center gap-2 mb-3"><UserCircle className="w-8 h-8 text-emerald-400 shrink-0" /><div className="min-w-0"><p className="truncate font-medium text-white">{accountName || "My Account"}</p><p className="truncate text-xs text-slate-400">{accountEmail}</p></div></div>
-        <button onClick={onProfile} className="block py-1 hover:text-white">My Profile</button>
-        <button onClick={onChangeEmail} className="block py-1 hover:text-white">Change Email</button>
-        <button onClick={onSignOut} className="block py-1 hover:text-white">Sign Out</button>
-      </div>
+        <div className="shrink-0 border-t border-slate-800/60 p-4 text-sm text-slate-300">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-white">{displayName}</p>
+              <p className="truncate text-xs text-slate-400">{accountEmail}</p>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <button onClick={onProfile} className="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-left text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+              <UserRound className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>My Profile</span>
+            </button>
+            <button onClick={onSignOut} className="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-left text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+              <LogOut className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
       )}
     </aside>
     </>
