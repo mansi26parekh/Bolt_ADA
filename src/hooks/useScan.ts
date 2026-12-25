@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
-import type { ScanData, View } from "../lib/types";
+import { ACCOUNTS_ENABLED } from "../lib/features";
+import type { ScanData, ScanOptions, View } from "../lib/types";
+
+const STANDARD: ScanOptions = { mode: "standard", region: null };
 
 const API_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ada-scan`;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -14,24 +17,24 @@ export function useScan() {
   const [previousScanData, setPreviousScanData] = useState<ScanData | null>(null);
 
   // Remember the parameters of the most recent scan so a re-scan can reuse them.
-  const lastScanParams = useRef<{ url: string; maxDepth: number; projectId: string } | null>(null);
+  const lastScanParams = useRef<{ url: string; maxDepth: number; projectId: string; options: ScanOptions } | null>(null);
 
-  const startScan = useCallback(async (url: string, maxDepth: number, projectId: string) => {
+  const startScan = useCallback(async (url: string, maxDepth: number, projectId: string, options: ScanOptions = STANDARD) => {
     setError(null);
     setScanData(null);
-    lastScanParams.current = { url, maxDepth, projectId };
+    lastScanParams.current = { url, maxDepth, projectId, options };
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) throw new Error("Sign in before scanning.");
+      if (!sessionData.session && ACCOUNTS_ENABLED) throw new Error("Sign in before scanning.");
       const response = await fetch(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "apikey": ANON_KEY,
-          "Authorization": `Bearer ${sessionData.session.access_token}`,
+          "Authorization": `Bearer ${sessionData.session?.access_token ?? ANON_KEY}`,
         },
-        body: JSON.stringify({ url, maxDepth, projectId }),
+        body: JSON.stringify(options.mode === "regional" ? { url, maxDepth, projectId, mode: "regional", region: options.region } : { url, maxDepth, projectId }),
       });
 
       if (!response.ok) {
@@ -50,12 +53,12 @@ export function useScan() {
   const fetchScanData = useCallback(async (id: string) => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) return;
+      if (!sessionData.session && ACCOUNTS_ENABLED) return;
       const response = await fetch(`${API_URL}/${id}`, {
         headers: {
           "Content-Type": "application/json",
           "apikey": ANON_KEY,
-          "Authorization": `Bearer ${sessionData.session.access_token}`,
+          "Authorization": `Bearer ${sessionData.session?.access_token ?? ANON_KEY}`,
         },
       });
 
@@ -90,9 +93,13 @@ export function useScan() {
   const rescan = useCallback(async () => {
     const params = lastScanParams.current;
     if (!params || isRescanning) return;
+    const scan = scanData?.scan;
+    const options: ScanOptions = scan?.scan_mode === "regional" && scan.region
+      ? { mode: "regional", region: scan.region }
+      : scan ? STANDARD : params.options;
     setPreviousScanData(scanData);
     setIsRescanning(true);
-    await startScan(params.url, params.maxDepth, params.projectId);
+    await startScan(params.url, params.maxDepth, params.projectId, options);
   }, [startScan, scanData, isRescanning]);
 
   const goToResults = useCallback((id: string) => {

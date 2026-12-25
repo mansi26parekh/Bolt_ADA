@@ -6,6 +6,7 @@ export function useAccount() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     let alive = true;
@@ -14,9 +15,12 @@ export function useAccount() {
       setUser(next);
       setLoading(false);
       setName("");
+      setProfileLoaded(false);
       if (next) {
         void supabase.from("profiles").select("display_name").eq("id", next.id).maybeSingle().then(({ data, error }) => {
-          if (alive && !error) setName(data?.display_name ?? "");
+          if (!alive) return;
+          if (!error) setName(data?.display_name ?? "");
+          setProfileLoaded(true);
         });
       }
     };
@@ -41,5 +45,5 @@ export function useAccount() {
     void finish();
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
-  return { user, loading, name, setName, notice, setNotice };
+  return { user, loading, name, setName, notice, setNotice, needsUsername: Boolean(user) && profileLoaded && !name };
 }

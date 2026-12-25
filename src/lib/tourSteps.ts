@@ -1,17 +1,25 @@
 import type { TourStep } from "../components/TourOverlay";
-import { SCHEDULE_SCANS_ENABLED } from "./features";
+import { ACCOUNTS_ENABLED, SCHEDULE_SCANS_ENABLED } from "./features";
 
 export const landingTourSteps: TourStep[] = [
+  ...(ACCOUNTS_ENABLED
+    ? [{
+        selector: "[data-tour='signup-btn']",
+        title: "Create Your Free Account",
+        body: "Start here. Click Sign Up and enter your email — we'll send you a secure sign-in link (no password needed). Each account keeps its own projects and scan history private.",
+        placement: "bottom",
+      } as TourStep]
+    : []),
   {
     selector: "[data-tour='landing-brand']",
-    title: "Welcome to ADA Scanner",
+    title: "Welcome to IntellADA",
     body: "This is your accessibility scanning dashboard. We'll walk you through every feature so you can start scanning your websites in no time. Let's begin!",
     placement: "bottom",
   },
   {
     selector: "[data-tour='scan-url-input']",
     title: "Enter Your Website URL",
-    body: "Type any website address here (e.g. example.com). The first time you scan a URL, ADA Scanner automatically creates a project folder for that website so all its future scans stay grouped together in your sidebar.",
+    body: "Type any website address here (e.g. example.com). The first time you scan a URL, IntellADA automatically creates a project folder for that website so all its future scans stay grouped together in your sidebar.",
     placement: "bottom",
   },
   {
@@ -29,7 +37,7 @@ export const landingTourSteps: TourStep[] = [
   {
     selector: "[data-tour='features-section']",
     title: "What We Check",
-    body: "ADA Scanner covers image alt text, form labels, heading hierarchy, color contrast, ARIA validity, and many more WCAG success criteria — all in one scan.",
+    body: "IntellADA covers image alt text, form labels, heading hierarchy, ARIA validity, and many more WCAG success criteria — all in one scan.",
     placement: "top",
   },
   {

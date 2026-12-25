@@ -1,29 +1,25 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Shield,
   Globe,
   ArrowRight,
   CheckCircle2,
-  Search,
   Zap,
-  BarChart3,
   History,
   ChevronRight,
   AlertCircle,
-  Layers,
-  RefreshCw,
-  Share2,
-  FolderKanban,
+  ChevronDown,
 } from "lucide-react";
-import type { Project } from "../lib/types";
+import type { Project, ScanMode, ScanOptions } from "../lib/types";
+import { REGIONS } from "../lib/regions";
+import { BrandLogo } from "./BrandLogo";
 
 interface LandingPageProps {
-  onStartScan: (url: string, maxDepth: number) => void;
+  onStartScan: (url: string, maxDepth: number, options: ScanOptions) => void;
   error: string | null;
   initialUrl?: string;
   projects?: Project[];
   onSelectProject?: (project: Project) => void;
-  onAccount: () => void;
+  onAccount?: () => void;
   signedIn: boolean;
 }
 
@@ -38,7 +34,7 @@ export function LandingPage({
 }: LandingPageProps) {
   const [url, setUrl] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-
+  const [scanMode, setScanMode] = useState<ScanMode>("standard");
   const [retestChoice, setRetestChoice] = useState<"yes" | "no" | "">("");
   const [showAllProjects, setShowAllProjects] = useState(false);
 
@@ -77,24 +73,21 @@ export function LandingPage({
     if (!/^https?:\/\//i.test(finalUrl)) {
       finalUrl = "https://" + finalUrl;
     }
-    onStartScan(finalUrl, 3);
+    onStartScan(finalUrl, 3, scanMode === "regional" ? { mode: "regional", region: "usa" } : { mode: "standard", region: null });
   };
 
   const handleRetestChange = (choice: "yes" | "no") => {
     setRetestChoice(choice);
-    if (choice === "no") {
-      setShowAllProjects(false);
-      setTimeout(() => urlInputRef.current?.focus(), 50);
-    }
+    setShowAllProjects(false);
+    if (choice === "no") urlInputRef.current?.focus();
   };
 
-  const recentProjects = [...projects]
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-
-  const displayedProjects = showAllProjects
-    ? [...projects].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    : recentProjects;
+  const sortedProjects = useMemo(
+    () => [...projects].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    [projects],
+  );
+  const recentProjects = sortedProjects.slice(0, 5);
+  const displayedProjects = showAllProjects ? sortedProjects : recentProjects;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -108,15 +101,12 @@ export function LandingPage({
           {/* Nav */}
           <nav className="flex items-center justify-between mb-10 sm:mb-20">
             <div className="flex items-center gap-2.5" data-tour="landing-brand">
-              <div className="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center">
-                <Shield className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-semibold tracking-tight">ADA Scanner</span>
+              <BrandLogo size="lg" />
             </div>
             <div className="flex items-center gap-4 text-sm text-slate-400">
               <a href="#features" className="hidden sm:block hover:text-white transition-colors">Features</a>
               <a href="#how-it-works" className="hidden sm:block hover:text-white transition-colors">How It Works</a>
-              <button onClick={onAccount} className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500">{signedIn ? "My Profile" : "Sign Up"}</button>
+              {onAccount && <button onClick={onAccount} data-tour="signup-btn" className="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500">{signedIn ? "My Profile" : "Sign Up"}</button>}
             </div>
           </nav>
 
@@ -158,6 +148,19 @@ export function LandingPage({
                       className="flex-1 bg-transparent text-white placeholder-slate-500 py-3.5 text-base outline-none"
                       autoFocus
                     />
+                  </div>
+                  <div className="relative shrink-0">
+                    <label htmlFor="scan-mode" className="sr-only">Scan mode</label>
+                    <select
+                      id="scan-mode"
+                      value={scanMode}
+                      onChange={(e) => { setScanMode(e.target.value as ScanMode); if (urlError) setUrlError(null); }}
+                      className="w-full sm:w-auto appearance-none bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-medium rounded-xl pl-4 pr-9 py-3 outline-none focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 transition-colors cursor-pointer"
+                    >
+                      <option value="standard" className="bg-slate-900">Standard Scan</option>
+                      <option value="regional" className="bg-slate-900">Regional Compliance</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   </div>
                   <button
                     type="submit"
@@ -273,59 +276,23 @@ export function LandingPage({
 
       {/* Features Section */}
       <section id="features" data-tour="features-section" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl font-bold tracking-tight mb-3">Comprehensive scanning</h2>
-          <p className="text-slate-400">Go beyond single-page checks. Scan your entire site.</p>
-        </div>
+        <article className="rounded-xl border border-teal-500/30 bg-slate-900/75 p-4 sm:p-5 mb-3 shadow-lg shadow-teal-950/10">
+          <Globe className="w-6 h-6 text-teal-400 mb-3" aria-hidden="true" />
+          <h2 className="text-lg sm:text-xl font-semibold text-slate-100 mb-2">WCAG Accessibility Standards</h2>
+          <p className="text-sm font-medium text-teal-400 mb-2">Web Content Accessibility Guidelines</p>
+          <p className="text-sm text-slate-400 leading-relaxed mb-3">
+            Automated detection of accessibility barriers based on applicable WCAG Level A and AA success criteria.
+          </p>
+       </article>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: Search,
-              title: "Multi-Page Crawling",
-              description: "Automatically discovers and scans linked pages within your site, not just the URL you enter.",
-            },
-            {
-              icon: Layers,
-              title: "All Pages & Affected Pages",
-              description: "View complete scan coverage and quickly focus on the pages that contain accessibility issues.",
-            },
-            {
-              icon: RefreshCw,
-              title: "Re-Scan & Track Improvements",
-              description: "Re-scan your website after fixes to verify improvements, track remaining issues, and measure accessibility progress.",
-            },
-            {
-              icon: Share2,
-              title: "Shareable Reports",
-              description: "Share accessibility results through a public read-only report link, making it easy for clients and stakeholders to review results without needing access to the tool.",
-            },
-            {
-              icon: FolderKanban,
-              title: "Project-Based Organization",
-              description: "Keep websites and scan history organized by project, making it easier to manage multiple client websites and track their accessibility journey.",
-            },
-            {
-              icon: BarChart3,
-              title: "Issue Inspection & Detailed Reports",
-              description: "Get per-page scores, categorized violations by WCAG criteria, and specific element selectors.",
-            },
-            {
-              icon: Shield,
-              title: "WCAG 2.1 Coverage",
-              description: "Checks for 15+ accessibility rules covering images, forms, headings, ARIA, and more.",
-            },
-          ].map((feature) => (
-            <div
-              key={feature.title}
-              className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 hover:border-slate-700 transition-colors group"
-            >
-              <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-emerald-500/15 transition-colors">
-                <feature.icon className="w-5 h-5 text-emerald-400" />
-              </div>
-              <h3 className="font-semibold text-white mb-2">{feature.title}</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">{feature.description}</p>
-            </div>
+        <div className="grid sm:grid-cols-2 gap-2">
+          {REGIONS.map((r) => (
+            <article key={r.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 min-h-[148px] transition-colors hover:border-slate-700">
+              <div className="text-lg leading-none mb-5" role="img" aria-label={`${r.displayName} flag`}>{r.flag}</div>
+              <h3 className="text-base sm:text-lg font-semibold text-slate-100 mb-2">{r.displayName}</h3>
+              <p className="text-sm font-medium text-teal-400 mb-2">{r.shortFramework}</p>
+              <p className="text-sm text-slate-400 leading-relaxed">{r.meaning}</p>
+            </article>
           ))}
         </div>
       </section>
@@ -364,14 +331,15 @@ export function LandingPage({
           {[
             "Image missing alt text",
       "linked image missing alt text",
-            "Document language",
             "Empty links",
             "Page titles",
             "Missing Form labels",
             "Button labels",
-      "Multiple form labels",
-      "Broken ARIA References",
-            "Main landmarks",
+            "Multiple form labels",
+            "Broken ARIA References",
+            "Duplicate IDs",
+            "Heading hierarchy",
+            "Table Headers",
           ].map((check) => (
             <div key={check} className="flex items-center gap-2.5 text-sm text-slate-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -384,10 +352,7 @@ export function LandingPage({
       {/* Footer */}
       <footer className="border-t border-slate-800/50 py-8">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            ADA Scanner
-          </div>
+          <BrandLogo size="sm" muted />
           <span>Built for a more accessible web</span>
         </div>
       </footer>

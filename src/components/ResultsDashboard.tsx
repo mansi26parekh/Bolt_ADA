@@ -1,6 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import {
-  Shield,
   ArrowLeft,
   AlertTriangle,
   AlertOctagon,
@@ -10,11 +9,10 @@ import {
   ChevronDown,
   ChevronRight,
   Globe,
-  BarChart3,
-  FileText,
   CheckCircle2,
   XCircle,
   ScanSearch,
+  Scale,
   Download,
   Wrench,
   Share2,
@@ -24,13 +22,14 @@ import {
   CalendarDays,
   Clock,
 } from "lucide-react";
-import type { ScanData, ScanResult } from "../lib/types";
+import type { AdvancedFinding, ScanData, ScanResult } from "../lib/types";
 import { PreviewModal } from "./InspectPanel";
 import { generateDeveloperReport } from "../lib/pdfExport";
 import { AltTextPanel } from "./AltTextPanel";
 import { type AltSuggestion, altAttribute, createRequestQueue, fetchAltSuggestion } from "../lib/altTextService";
 import { supabase } from "../lib/supabase";
 import { AI_ALT_TEXT_ENABLED } from "../lib/features";
+import { AdvancedFindingsPanel } from "./AdvancedFindingsPanel";
 
 // Lightweight HTML syntax highlighter — colors tags, attributes, strings, comments.
 const TAG_COLORS: Record<string, string> = {
@@ -105,7 +104,7 @@ interface ResultsDashboardProps {
 }
 
 type ImpactLevel = "critical" | "serious" | "moderate" | "minor";
-type Tab = "pages";
+type Tab = "pages" | "regional";
 
 const FIX_RECOMMENDATIONS: Record<string, string> = {
   "image-alt":
@@ -155,7 +154,6 @@ const impactConfig: Record<ImpactLevel, { icon: typeof AlertOctagon; color: stri
 
 export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isRescanning, onScheduleScan, hasActiveSchedule }: ResultsDashboardProps) {
   const [activeTab, setActiveTab] = useState<Tab>("pages");
-  const [selectedPage, setSelectedPage] = useState<string | null>(null);
   const [impactFilter, setImpactFilter] = useState<ImpactLevel | "all">("all");
   const [pageFilter, setPageFilter] = useState<"all" | "affected">("all");
   const [expandedViolations, setExpandedViolations] = useState<Set<string>>(new Set());
@@ -191,29 +189,49 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
 
 
   const { scan, pages, results } = scanData;
+  const isRegionalScan = scan.scan_mode === "regional";
+  const advancedIssuesByPage = useMemo(() => {
+    const map = new Map<string, AdvancedFinding[]>();
+    if (!isRegionalScan) return map;
+    for (const f of scanData.advanced ?? []) {
+      if (f.status === "pass" || f.status === "manual_review") continue;
+      const list = map.get(f.page_id);
+      if (list) list.push(f); else map.set(f.page_id, [f]);
+    }
+    return map;
+  }, [scanData.advanced, isRegionalScan]);
+
+  const filteredResults = useMemo(
+    () => (impactFilter === "all" ? results : results.filter((r) => r.impact === impactFilter)),
+    [results, impactFilter],
+  );
+
+  const visiblePages = useMemo(() => {
+    if (pageFilter === "all") return pages;
+    return pages.filter((page) =>
+      filteredResults.some((r) => r.page_id === page.id) ||
+      (impactFilter === "all" && advancedIssuesByPage.has(page.id)),
+    );
+  }, [pages, pageFilter, filteredResults, impactFilter, advancedIssuesByPage]);
+
+  useEffect(() => {
+    setActiveTab("pages");
+    setPageFilter("all");
+    setImpactFilter("all");
+    setExpandedPage(null);
+  }, [scan.id]);
+
+  const selectTab = (tab: Tab, filter: "all" | "affected" = "all") => {
+    setActiveTab(tab);
+    setPageFilter(filter);
+    setExpandedPage(null);
+  };
 
   const violationsByImpact = useMemo(() => {
     const counts: Record<ImpactLevel, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
     results.forEach((r) => { counts[r.impact as ImpactLevel]++; });
     return counts;
   }, [results]);
-
-  const violationsByCategory = useMemo(() => {
-    const cats: Record<string, number> = {};
-    results.forEach((r) => { cats[r.category] = (cats[r.category] || 0) + 1; });
-    return Object.entries(cats).sort((a, b) => b[1] - a[1]);
-  }, [results]);
-
-  const filteredResults = useMemo(() => {
-    let filtered = results;
-    if (impactFilter !== "all") {
-      filtered = filtered.filter((r) => r.impact === impactFilter);
-    }
-    if (selectedPage) {
-      filtered = filtered.filter((r) => r.page_id === selectedPage);
-    }
-    return filtered;
-  }, [results, impactFilter, selectedPage]);
 
   const toggleViolation = (id: string) => {
     setExpandedViolations((prev) => {
@@ -266,11 +284,6 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
               <ArrowLeft className="w-4 h-4" />
               New Scan
             </button>
-            <div className="w-px h-5 bg-slate-800" />
-            <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-emerald-400" />
-              <span className="text-sm font-medium">ADA Scanner</span>
-            </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500" data-tour="results-url">
@@ -369,6 +382,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
         })()}
 
         {/* ── 4 severity cards ── */}
+        {activeTab === "pages" && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" data-tour="severity-cards">
           {(["critical", "serious", "moderate", "minor"] as ImpactLevel[]).map((level) => {
             const cfg = impactConfig[level];
@@ -393,15 +407,19 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
             );
           })}
         </div>
+        )}
 
         {/* ── Pages list ── */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" data-tour="page-filter">
+            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" data-tour="page-filter" role="tablist" aria-label="Report sections">
               <button
-                onClick={() => setPageFilter("all")}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                  pageFilter === "all"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "pages" && pageFilter === "all"}
+                onClick={() => selectTab("pages", "all")}
+                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${ 
+                  activeTab === "pages" && pageFilter === "all"
                     ? "bg-slate-700 text-white shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
@@ -409,15 +427,34 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                 All Pages
               </button>
               <button
-                onClick={() => setPageFilter("affected")}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${
-                  pageFilter === "affected"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "pages" && pageFilter === "affected"}
+                onClick={() => selectTab("pages", "affected")}
+                className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all ${ 
+                  activeTab === "pages" && pageFilter === "affected"
                     ? "bg-red-500/20 text-red-300 border border-red-500/30 shadow-sm"
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 Affected Pages
               </button>
+              {isRegionalScan && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "regional"}
+                  onClick={() => selectTab("regional")}
+                  className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-all flex items-center gap-1.5 ${ 
+                    activeTab === "regional"
+                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Scale className="w-3.5 h-3.5" />
+                  Regional Compliance
+                </button>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -475,9 +512,19 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
             </div>
             </div>
           </div>
-          <div className="space-y-2" data-tour="pages-list">
-            {pages.filter((page) => pageFilter === "affected" ? page.violation_count > 0 : true).map((page) => {
-              const pageViolations = results.filter((r) => r.page_id === page.id);
+          {isRegionalScan && activeTab === "regional" ? (
+            <AdvancedFindingsPanel scanData={scanData} />
+          ) : (
+            <div className="space-y-2" data-tour="pages-list">
+            {visiblePages.length === 0 && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-6 flex items-center gap-2 text-sm text-emerald-400">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                {impactFilter === "all" ? "No affected pages. Every scanned page passed." : `No pages have ${impactConfig[impactFilter].label.toLowerCase()} issues.`}
+              </div>
+            )}
+            {visiblePages.map((page) => {
+              const pageViolations = filteredResults.filter((r) => r.page_id === page.id);
+              const pageRegional = pageFilter === "affected" && impactFilter === "all" ? advancedIssuesByPage.get(page.id) ?? [] : [];
               const isExpanded = expandedPage === page.id;
               return (
                 <div
@@ -501,6 +548,9 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                         <p className="text-xs text-slate-500 truncate mt-0.5">{page.url}</p>
                         <div className="flex items-center gap-4 mt-2">
                           <span className="text-xs text-red-400/80">{page.violation_count} violations</span>
+                          {pageRegional.length > 0 && (
+                            <span className="text-xs text-amber-400/80">{pageRegional.length} regional issue{pageRegional.length !== 1 ? "s" : ""}</span>
+                          )}
                           {page.violation_count === 0 ? (
                             <span className="text-xs text-emerald-400/80">All checks passed</span>
                           ) : page.pass_count > 0 && (
@@ -510,7 +560,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                       </div>
                     </button>
                     <div className="flex items-center gap-2 shrink-0 mt-0.5">
-                      {page.violation_count > 0 && (
+                      {(page.violation_count > 0 || pageRegional.length > 0) && (
                         <a
                           href={page.url}
                           target="_blank"
@@ -707,7 +757,27 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                       })}
                     </div>
                   )}
-                  {isExpanded && pageViolations.length === 0 && (
+                  {isExpanded && pageRegional.length > 0 && (
+                    <div className="border-t border-slate-800/50 bg-slate-800/30 p-3 space-y-1.5">
+                      <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-emerald-300">
+                        <Scale className="w-3.5 h-3.5" />
+                        Regional Compliance issues
+                      </p>
+                      {pageRegional.map((f) => (
+                        <div key={f.id} className={`rounded-lg border border-slate-700/40 border-l-2 ${f.status === "finding" ? "border-l-rose-500/60" : f.status === "potential_risk" ? "border-l-amber-500/60" : "border-l-sky-500/60"} bg-slate-900/70 px-3 py-2.5 space-y-1`}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${f.status === "finding" ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : f.status === "potential_risk" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-sky-500/10 border-sky-500/30 text-sky-300"}`}>
+                              {f.status === "finding" ? "Finding" : "Potential Risk"}
+                            </span>
+                            <span className="text-xs text-slate-500">WCAG {f.wcag}</span>
+                          </div>
+                          <p className="text-sm text-slate-200 leading-relaxed">{f.message}</p>
+                          {f.selector && <p className="text-xs text-slate-500 font-mono break-all">Target: {f.selector}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {isExpanded && pageViolations.length === 0 && pageRegional.length === 0 && (
                     <div className="border-t border-slate-800/50 bg-slate-800/30 px-4 py-5 flex items-center gap-2 text-emerald-400">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span className="text-xs font-medium">No violations found on this page</span>
@@ -716,7 +786,8 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -5,6 +5,10 @@ import {
   calculateOverallScore,
 } from "./analysis.ts";
 import { fetchRenderedPage } from "./browser.ts";
+import { analyzeAdvanced, isRegion, type Region } from "./advanced.ts";
+
+// Accounts are paused: unowned projects and scans are usable by anyone. Set to false when sign-up returns.
+const OPEN_ACCESS = false;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,16 +42,17 @@ Deno.serve(async (req: Request) => {
       const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
       const internal = token === supabaseKey;
       const { data: identity } = internal || publicReport ? { data: { user: null } } : await supabase.auth.getUser(token);
-      if (publicReport) {
-        const { data: shared } = await supabase.from("shared_reports").select("scan_id").eq("scan_id", scanId).maybeSingle();
-        if (!shared) return new Response(JSON.stringify({ error: "Report unavailable" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      } else if (!internal && !identity.user) {
-        return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
       const { data: scan, error: scanError } = await supabase
         .from("scans").select("*").eq("id", scanId).maybeSingle();
+      const openScan = false;
+      if (publicReport && scan && !openScan) {
+        const { data: shared } = await supabase.from("shared_reports").select("scan_id").eq("scan_id", scanId).maybeSingle();
+        if (!shared) return new Response(JSON.stringify({ error: "Report unavailable" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      } else if (!publicReport && !internal && !openScan && !identity.user) {
+        return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
 
-      if (scanError || !scan || (!publicReport && !internal && scan.user_id !== identity.user?.id)) {
+      if (scanError || !scan || (!publicReport && !internal && !openScan && scan.user_id !== identity.user?.id)) {
         return new Response(JSON.stringify({ error: "Scan not found" }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -71,9 +76,27 @@ Deno.serve(async (req: Request) => {
         offset += 1000;
       }
 
+      let advanced: Record<string, unknown>[] = [];
+      if (scan.scan_mode === "regional") {
+        let advOffset = 0;
+        while (true) {
+          const { data: batch } = await supabase
+            .from("advanced_findings").select("*").eq("scan_id", scanId)
+            // Color contrast was retired from the advanced checks; hide rows stored by older scans.
+            .neq("check_id", "color_contrast")
+            .order("created_at", { ascending: true })
+            .range(advOffset, advOffset + 999);
+          if (!batch || batch.length === 0) break;
+          advanced = advanced.concat(batch as Record<string, unknown>[]);
+          if (batch.length < 1000) break;
+          advOffset += 1000;
+        }
+      }
+
+
       const { user_id: _owner, project_id: _project, ...reportScan } = scan;
       return new Response(
-        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults }),
+        JSON.stringify({ scan: publicReport ? reportScan : scan, pages: pages || [], results: allResults, advanced }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -83,11 +106,19 @@ Deno.serve(async (req: Request) => {
       const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
       const internal = token === supabaseKey;
       const { data: identity } = internal ? { data: { user: null } } : await supabase.auth.getUser(token);
-      if (!internal && !identity.user) return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!internal && !identity.user && !OPEN_ACCESS) return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const { data: project } = await supabase.from("projects").select("id,user_id").eq("id", body.projectId).maybeSingle();
-      if (!project?.user_id || (!internal && project.user_id !== identity.user?.id)) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!project || (!project.user_id || (!internal && project.user_id !== identity.user?.id))) return new Response(JSON.stringify({ error: "Project unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       const targetUrl = body.url;
       const maxDepth = body.maxDepth || 3;
+      const scanMode = body.mode === "regional" ? "regional" : "standard";
+      if (scanMode === "regional" && !isRegion(body.region)) {
+        return new Response(JSON.stringify({ error: "Select a region for Regional Compliance" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const region: Region | null = scanMode === "regional" ? body.region : null;
 
       if (!targetUrl) {
         return new Response(JSON.stringify({ error: "URL is required" }), {
@@ -98,7 +129,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: scan, error: scanError } = await supabase
         .from("scans")
-        .insert({ user_id: project.user_id, project_id: project.id, url: targetUrl, status: "running", max_depth: maxDepth, total_pages: 0, pages_scanned: 0 })
+        .insert({ user_id: project.user_id, project_id: project.id, url: targetUrl, status: "running", max_depth: maxDepth, total_pages: 0, pages_scanned: 0, scan_mode: scanMode, region })
         .select().single();
 
       if (scanError || !scan) {
@@ -113,7 +144,7 @@ Deno.serve(async (req: Request) => {
       EdgeRuntime.waitUntil(
         (async () => {
           try {
-            await runMultiPageScan(supabase, scan.id, targetUrl, maxDepth, maxPages);
+            await runMultiPageScan(supabase, scan.id, targetUrl, maxDepth, maxPages, region);
           } catch (err) {
             console.error("Scan failed:", err);
             await supabase
@@ -146,6 +177,7 @@ Deno.serve(async (req: Request) => {
 // ─── Multi-page scan orchestrator ───
 
 const CONCURRENCY = 8;
+const MAX_PAGE_HTML_LENGTH = 1_048_576;
 const NON_HTML_RE = /\.(pdf|jpg|jpeg|png|gif|svg|css|js|ico|woff2?|ttf|eot|mp4|mp3|zip|docx?|xlsx?|pptx?)$/i;
 
 function normalizeUrl(href: string, baseUrl: string): string | null {
@@ -251,7 +283,8 @@ async function runMultiPageScan(
   scanId: string,
   rootUrl: string,
   maxDepth: number,
-  maxPages: number
+  maxPages: number,
+  region: Region | null
 ) {
   const visited = new Set<string>();
   const queue: { url: string; depth: number }[] = [];
@@ -295,6 +328,8 @@ async function runMultiPageScan(
     console.error("Sitemap fetch failed:", err);
   }
 
+  await supabase.from("scans").update({ total_pages: Math.min(visited.size, maxPages) }).eq("id", scanId);
+
   const processPage = async (url: string, depth: number) => {
     const insertPromise = supabase
       .from("scan_pages")
@@ -302,7 +337,7 @@ async function runMultiPageScan(
       .select("id")
       .single();
 
-    let pageData: { html: string; title: string; links: string[]; baseUrl: string };
+    let pageData: PageData;
     try {
       pageData = await fetchPageWithRendering(url);
     } catch (err) {
@@ -330,6 +365,8 @@ async function runMultiPageScan(
       visited.add(norm);
       queue.push({ url: norm, depth: depth + 1 });
     }
+
+    supabase.from("scans").update({ total_pages: Math.min(visited.size, maxPages) }).eq("id", scanId).then(() => {});
 
     if (!pageRecord) return;
 
@@ -364,13 +401,39 @@ async function runMultiPageScan(
     }
     await Promise.all(writes);
 
+    if (region) {
+      try {
+        const advancedRows = analyzeAdvanced(pageData.html, region).map((f) => ({
+          scan_id: scanId,
+          page_id: pageRecord.id,
+          region: f.region,
+          framework: f.framework,
+          reference: f.reference,
+          check_id: f.checkId,
+          status: f.status,
+          title: f.title,
+          message: f.message,
+          wcag: f.wcag,
+          element: f.element,
+          selector: f.selector,
+        }));
+        for (let i = 0; i < advancedRows.length; i += 100) {
+          const { error } = await supabase.from("advanced_findings").insert(advancedRows.slice(i, i + 100));
+          if (error) console.error("Advanced findings insert failed:", error);
+        }
+      } catch (err) {
+        console.error(`Advanced module failed: ${url}`, err);
+      }
+    }
+
     allViolations.push(...analysis.map((v) => ({ impact: v.impact })));
     totalPasses += passCount;
     pagesScanned++;
 
-    if (pagesScanned % 5 === 0) {
-      supabase.from("scans").update({ pages_scanned: pagesScanned }).eq("id", scanId).then(() => {});
-    }
+    supabase.from("scans").update({
+      total_pages: Math.min(visited.size, maxPages),
+      pages_scanned: pagesScanned,
+    }).eq("id", scanId).then(() => {});
   };
 
   const activeWorkers = new Set<Promise<void>>();
@@ -446,7 +509,7 @@ async function fetchPage(url: string): Promise<PageData> {
   }
 
   const rawHtml = await response.text();
-  const html = rawHtml.length > 204_800 ? rawHtml.slice(0, 204_800) : rawHtml;
+  const html = rawHtml.length > MAX_PAGE_HTML_LENGTH ? rawHtml.slice(0, MAX_PAGE_HTML_LENGTH) : rawHtml;
 
   const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
   const title = titleMatch ? titleMatch[1].trim() : new URL(url).pathname;

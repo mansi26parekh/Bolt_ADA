@@ -94,6 +94,7 @@ export function analyzeAccessibility(
 
   const elementById = new Map<string, any>();
   document.querySelectorAll("[id]").forEach((el: any) => {
+    if (isInTemplate(el)) return;
     const id = el.getAttribute("id");
     if (id && !elementById.has(id)) elementById.set(id, el);
   });
@@ -216,6 +217,10 @@ export function analyzeAccessibility(
   }
 
   // ─── Visibility / semantics helpers ───
+
+  function isInTemplate(el: any): boolean {
+    return Boolean(el.closest && el.closest("template"));
+  }
 
   function isAriaHidden(el: any): boolean {
     if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
@@ -426,7 +431,7 @@ export function analyzeAccessibility(
   // "image-alt-empty-link" (WAVE: Linked Image Missing Alternative Text).
   // Standalone images without alt get plain "image-alt".
   document.querySelectorAll("img").forEach((img: any) => {
-    if (reportedImages.has(img)) return;
+    if (reportedImages.has(img) || isInTemplate(img)) return;
     if (isPresentation(img)) return;
 
     const isLinked = linkedImages.has(img);
@@ -668,6 +673,7 @@ export function analyzeAccessibility(
 
   // Broken ARIA references
   document.querySelectorAll("[aria-labelledby], [aria-describedby]").forEach((el: any) => {
+    if (isInTemplate(el)) return;
     for (const attr of ["aria-labelledby", "aria-describedby"]) {
       const val = el.getAttribute(attr);
       if (!val) continue;

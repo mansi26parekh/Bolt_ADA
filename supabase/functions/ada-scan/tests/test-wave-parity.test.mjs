@@ -91,6 +91,69 @@ assert("Unrelated plugin script mentioning recaptcha in path does not trigger",
 assert("hCaptcha script implies unlabeled response textarea",
   page('<p>x</p>', '<title>T</title><script src="https://js.hcaptcha.com/1/api.js"></script>'), "label", true);
 
+section("Broken ARIA References in the WAVE result stream");
+
+assert("Valid aria-labelledby reference passes", page('<span id="label">Name</span><input aria-labelledby="label">'), "aria-reference-broken", false);
+assert("Valid aria-describedby reference passes", page('<p id="hint">Use your work email</p><input aria-describedby="hint">'), "aria-reference-broken", false);
+assert("Broken aria-labelledby reference is a WAVE violation", page('<input aria-labelledby="missing-name">'), "aria-reference-broken", true);
+assert("Broken aria-describedby reference is a WAVE violation", page('<input aria-describedby="missing-hint">'), "aria-reference-broken", true);
+assert("Only labelledby and describedby are checked", page('<input aria-controls="missing-control" aria-owns="missing-owner">'), "aria-reference-broken", false);
+assert("Template ARIA references are not rendered", page('<template><input aria-labelledby="template-only"></template>'), "aria-reference-broken", false);
+
+section("WAVE image and ARIA coverage across page types");
+
+const homePage = page(`
+  <header><img src="logo.png"><nav><a href="/">Home</a></nav></header>
+  <main><h1>Digital experiences</h1>
+    <img src="hero.jpg" alt="Designers reviewing prototypes">
+    <section><h2>Services</h2><img src="service-web.png" alt="Web development"><img src="service-brand.png"></section>
+  </main>
+`);
+assert("Home page reports unlabeled images through image-alt", homePage, "image-alt", true);
+assert("Home page uses the native WAVE image rule id", homePage, "missing_alt_text", false);
+
+const portfolioPage = page(`
+  <main><h1>Our work</h1>
+    <img src="project-one.jpg" alt="Fintech dashboard">
+    <img src="project-two.jpg" alt="">
+    <img src="project-three.jpg">
+    <a href="/contact" aria-describedby="contact-note">Contact us</a>
+    <p id="contact-note">We reply within one business day.</p>
+  </main>
+`);
+assert("Portfolio reports the unlabeled project image", portfolioPage, "image-alt", true);
+assert("Portfolio preserves intentional empty alt", portfolioPage, "image-alt-empty-link", false);
+assert("Portfolio valid ARIA reference passes", portfolioPage, "aria-reference-broken", false);
+
+const contactPage = page(`
+  <main><h1>Contact</h1><form>
+    <span id="name-label">Full name</span><input aria-labelledby="name-label">
+    <input aria-describedby="missing-email-hint">
+    <textarea aria-labelledby="missing-message-label"></textarea>
+  </form></main>
+`);
+assert("Contact page has no image-alt finding", contactPage, "image-alt", false);
+assert("Contact page reports broken ARIA references in WAVE results", contactPage, "aria-reference-broken", true);
+
+const blogPage = page(`
+  <article><img src="cover.jpg" alt="Hands sketching wireframes">
+    <h1>Accessibility in 2026</h1>
+    <div role="figure" aria-labelledby="figure-caption"><img src="figure.jpg" alt="Lighthouse score comparison"></div>
+    <p id="figure-caption">Figure 1: scores before and after the fix.</p>
+  </article>
+`);
+assert("Blog page with labeled images passes image-alt", blogPage, "image-alt", false);
+assert("Blog page with rendered caption passes ARIA references", blogPage, "aria-reference-broken", false);
+
+const pricingPage = page(`
+  <main><h1>Pricing</h1>
+    <img src="check.png" alt=""><img src="star.png">
+    <button aria-labelledby="missing-plan-label">Choose Pro</button>
+  </main>
+`);
+assert("Pricing reports unlabeled icon through image-alt", pricingPage, "image-alt", true);
+assert("Pricing reports the broken button reference through WAVE", pricingPage, "aria-reference-broken", true);
+
 section("Button Name From Descendant aria-label");
 
 assert("Button wrapping a search input with aria-label is not empty",
