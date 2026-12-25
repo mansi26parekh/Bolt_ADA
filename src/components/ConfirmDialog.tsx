@@ -16,7 +16,7 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -30,7 +30,7 @@ export function ConfirmDialog({
             <AlertTriangle className="w-4.5 h-4.5 text-red-400" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white mb-1">{title}</h2>
+            <h2 id="confirm-dialog-title" className="text-sm font-semibold text-white mb-1">{title}</h2>
             <p className="text-xs text-slate-400 leading-relaxed">{message}</p>
           </div>
         </div>

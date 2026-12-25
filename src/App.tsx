@@ -48,6 +48,7 @@ function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [landingInitialUrl, setLandingInitialUrl] = useState<string>("");
   const [pendingDeleteProject, setPendingDeleteProject] = useState<Project | null>(null);
+  const [pendingSignOut, setPendingSignOut] = useState(false);
   const [sharedScanData, setSharedScanData] = useState<ScanData | null>(null);
   const [pendingRescan, setPendingRescan] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -274,9 +275,10 @@ function App() {
     const { error } = await supabase.auth.signOut();
     if (error) { setToastMessage("Could not sign out. Please try again."); return; }
     setAccountMode(null); setProjects([]); setSchedules([]); setActiveProjectId(null);
-    setPendingRescan(false); setPendingDeleteProject(null); setShowScheduleModal(false); setShowScheduleList(false); setShowCelebration(false);
+    setPendingRescan(false); setPendingDeleteProject(null); setPendingSignOut(false); setShowScheduleModal(false); setShowScheduleList(false); setShowCelebration(false);
     resetScan();
   };
+  const requestSignOut = useCallback(() => setPendingSignOut(true), []);
   const maskedEmail = account.user?.email?.replace(/^(.)(.*)(@.*)$/, "$1•••$3") ?? "";
 
   const tourSteps: TourStep[] =
@@ -429,7 +431,7 @@ function App() {
             accountName={account.name}
             accountEmail={maskedEmail}
             onProfile={() => setAccountMode("profile")}
-            onSignOut={() => void signOut()}
+            onSignOut={requestSignOut}
             showAccount={ACCOUNTS_ENABLED && Boolean(account.user)}
             mobileOpen={mobileSidebarOpen}
             onMobileClose={() => setMobileSidebarOpen(false)}
@@ -479,8 +481,8 @@ function App() {
         )}
       </div>
 
-      {ACCOUNTS_ENABLED && accountMode && <AccountDialog key={`${accountMode}-${account.user?.id}`} user={account.user} name={account.name} mode={accountMode} onClose={() => setAccountMode(null)} onName={account.setName} onMode={setAccountMode} onSignOut={() => void signOut()} />}
-      {ACCOUNTS_ENABLED && !accountMode && account.user && account.needsUsername && <UsernameDialog user={account.user} onName={account.setName} onSignOut={() => void signOut()} />}
+      {ACCOUNTS_ENABLED && accountMode && <AccountDialog key={`${accountMode}-${account.user?.id}`} user={account.user} name={account.name} mode={accountMode} onClose={() => setAccountMode(null)} onName={account.setName} onMode={setAccountMode} onSignOut={requestSignOut} />}
+      {ACCOUNTS_ENABLED && !accountMode && account.user && account.needsUsername && <UsernameDialog user={account.user} onName={account.setName} onSignOut={requestSignOut} />}
       {account.notice && <Toast message={account.notice} onDismiss={() => account.setNotice("")} />}
       {toastMessage && (
         <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
@@ -493,6 +495,16 @@ function App() {
           confirmLabel="Delete Project"
           onConfirm={confirmDeleteProject}
           onCancel={() => setPendingDeleteProject(null)}
+        />
+      )}
+
+      {pendingSignOut && (
+        <ConfirmDialog
+          title="Sign out of IntellADA?"
+          message="You will need to use your magic link again before viewing your private projects and scan reports."
+          confirmLabel="Sign Out"
+          onConfirm={() => { setPendingSignOut(false); void signOut(); }}
+          onCancel={() => setPendingSignOut(false)}
         />
       )}
 
