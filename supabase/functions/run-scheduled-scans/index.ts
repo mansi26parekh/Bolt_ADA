@@ -159,7 +159,8 @@ Deno.serve(async (req: Request) => {
       .lte("next_scan_at", now);
 
     if (fetchErr) {
-      return new Response(JSON.stringify({ error: fetchErr.message }), {
+      console.error("Failed to load due schedules:", fetchErr);
+      return new Response(JSON.stringify({ error: "Could not load scheduled scans" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -318,7 +319,7 @@ Deno.serve(async (req: Request) => {
   } catch (err) {
     console.error("Error:", err);
     return new Response(
-      JSON.stringify({ error: (err as Error).message }),
+      JSON.stringify({ error: "Scheduled scan run failed" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
