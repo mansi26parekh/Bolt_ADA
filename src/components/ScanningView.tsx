@@ -15,7 +15,7 @@ export function ScanningView({ scanData, scanId }: ScanningViewProps) {
   const progress = totalPages > 0 ? Math.min(100, (pagesScanned / totalPages) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
+    <main id="main-content" className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className="text-center mb-10">
@@ -98,6 +98,6 @@ export function ScanningView({ scanData, scanId }: ScanningViewProps) {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

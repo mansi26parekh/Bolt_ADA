@@ -108,6 +108,7 @@ export function ScheduleScanModal({
     const d = new Date(`${date}T${time}`);
     return d.getTime() > Date.now();
   })();
+  const dateError = Boolean(date && time && !dateInFuture);
   const canSubmit = projectId && emailValid && dateInFuture && !submitting;
 
   const handleSubmit = async () => {
@@ -164,12 +165,13 @@ export function ScheduleScanModal({
         <div className="px-6 py-5 space-y-5">
           {/* Project */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-400 block">
+            <label htmlFor="schedule-project" className="text-xs font-medium text-slate-400 block">
               Project
             </label>
             <div className="relative">
               <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
               <select
+                id="schedule-project"
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 disabled={isEditing}
@@ -197,30 +199,36 @@ export function ScheduleScanModal({
           {/* Date + Time row */}
           <div className="grid grid-cols-2 gap-3" data-tour="schedule-datetime">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-400 block">
+              <label htmlFor="schedule-date" className="text-xs font-medium text-slate-400 block">
                 Scan Date
               </label>
               <div className="relative">
                 <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                 <input
+                  id="schedule-date"
                   type="date"
                   value={date}
                   min={minDate}
                   onChange={(e) => setDate(e.target.value)}
+                  aria-invalid={dateError}
+                  aria-describedby={dateError ? "schedule-date-error" : undefined}
                   className="w-full bg-slate-800/80 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all [color-scheme:dark]"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-400 block">
+              <label htmlFor="schedule-time" className="text-xs font-medium text-slate-400 block">
                 Time
               </label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                 <input
+                  id="schedule-time"
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
+                  aria-invalid={dateError}
+                  aria-describedby={dateError ? "schedule-date-error" : undefined}
                   className="w-full bg-slate-800/80 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/50 transition-all [color-scheme:dark]"
                 />
               </div>
@@ -252,17 +260,20 @@ export function ScheduleScanModal({
 
           {/* Email */}
           <div className="space-y-1.5" data-tour="schedule-email">
-            <label className="text-xs font-medium text-slate-400 block">
+            <label htmlFor="schedule-email" className="text-xs font-medium text-slate-400 block">
               Email Address
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
               <input
+                id="schedule-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setEmailTouched(true)}
                 placeholder="you@company.com"
+                aria-invalid={emailTouched && !emailValid}
+                aria-describedby="schedule-email-message"
                 className={`w-full bg-slate-800/80 border rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 transition-all ${
                   emailTouched && !emailValid
                     ? "border-red-500/50 focus:ring-red-500/30"
@@ -271,18 +282,18 @@ export function ScheduleScanModal({
               />
             </div>
             {emailTouched && !emailValid && email.length > 0 ? (
-              <p className="text-[11px] text-red-400">
+              <p id="schedule-email-message" role="alert" className="text-[11px] text-red-400">
                 Please enter a valid email address.
               </p>
             ) : (
-              <p className="text-[11px] text-slate-600">
+              <p id="schedule-email-message" className="text-[11px] text-slate-600">
                 Your completed scan report will be sent to this email.
               </p>
             )}
           </div>
 
-          {!dateInFuture && date && time && (
-            <p className="text-[11px] text-red-400">
+          {dateError && (
+            <p id="schedule-date-error" role="alert" className="text-[11px] text-red-400">
               The scheduled date and time must be in the future.
             </p>
           )}

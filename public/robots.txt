@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /*?scan=
+
+Sitemap: https://intellada.vercel.app/sitemap.xml

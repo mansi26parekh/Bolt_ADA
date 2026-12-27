@@ -271,7 +271,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
       {inspectResult && inspectPageUrl && (
         <PreviewModal result={inspectResult} pageUrl={inspectPageUrl} onClose={closeInspect} />
       )}
-    <div className="min-h-screen bg-slate-950 text-white">
+    <main id="main-content" className="min-h-screen bg-slate-950 text-white">
       {/* Top Bar */}
       <header className="border-b border-slate-800/50 bg-slate-950/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
@@ -790,7 +790,7 @@ export function ResultsDashboard({ scanData, onReset, onToast, onRescan, isResca
           )}
         </div>
       </div>
-    </div>
+    </main>
     </>
   );
 }

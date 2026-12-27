@@ -27,13 +27,13 @@ export function UsernameDialog({ user, onName, onSignOut }: { user: User; onName
       <p className="text-sm text-slate-300 leading-relaxed text-center mb-6">Welcome to IntellADA! Pick a username for your dashboard profile. Your projects and scans stay private to your account.</p>
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm">Username
-          <input autoFocus required minLength={2} maxLength={80} type="text" autoComplete="nickname" value={value} onChange={e => { setValue(e.target.value); setMessage(""); }} className="mt-2 w-full rounded-lg bg-slate-950 border border-slate-600 px-4 py-3 text-white focus:outline-none focus:border-emerald-400" />
+          <input id="username" autoFocus required minLength={2} maxLength={80} type="text" autoComplete="nickname" value={value} onChange={e => { setValue(e.target.value); setMessage(""); }} aria-invalid={Boolean(message)} aria-describedby={message ? "username-message" : undefined} className="mt-2 w-full rounded-lg bg-slate-950 border border-slate-600 px-4 py-3 text-white focus:outline-none focus:border-emerald-400" />
         </label>
         <button disabled={busy} className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-3 text-white font-medium transition-colors">
           {busy ? <Loader2 size={18} className="animate-spin" /> : <UserRound size={18} />}Create Profile
         </button>
       </form>
-      {message && <p role="status" className="mt-4 text-sm leading-relaxed text-amber-300">{message}</p>}
+      {message && <p id="username-message" role="alert" aria-live="assertive" className="mt-4 text-sm leading-relaxed text-amber-300">{message}</p>}
       <p className="mt-4 text-center text-sm text-slate-400">Signed in as {user.email} · <button onClick={onSignOut} className="text-slate-200 hover:text-white">Sign out</button></p>
     </section>
   </div>;

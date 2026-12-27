@@ -17,6 +17,20 @@
     color: white;
   }
 
+  :focus-visible {
+    outline: 3px solid #34d399 !important;
+    outline-offset: 3px !important;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
   input[type="range"] {
     -webkit-appearance: none;
     appearance: none;

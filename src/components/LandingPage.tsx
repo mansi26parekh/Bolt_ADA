@@ -95,14 +95,14 @@ export function LandingPage({
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       {/* Hero Section */}
-      <div className="relative overflow-hidden">
+      <header className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/40 via-slate-950 to-teal-950/30" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-emerald-500/5 rounded-full blur-3xl" />
         <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-teal-500/5 rounded-full blur-3xl" />
 
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-10 sm:pb-16">
           {/* Nav */}
-          <nav className="flex items-center justify-between mb-10 sm:mb-20">
+          <nav aria-label="Primary navigation" className="flex items-center justify-between mb-10 sm:mb-20">
             <div className="flex items-center gap-2.5" data-tour="landing-brand">
               <BrandLogo size="lg" />
             </div>
@@ -133,7 +133,7 @@ export function LandingPage({
 
           {/* Scan Form */}
           <div className="max-w-2xl mx-auto">
-            <form onSubmit={handleSubmit} className="relative">
+            <form id="scan-form" onSubmit={handleSubmit} className="relative">
               <div
                 className={`bg-slate-900/80 backdrop-blur-sm border rounded-2xl p-2 shadow-2xl shadow-black/20 transition-all duration-300 ${
                   retestChoice === "no" ? "border-emerald-500/60 ring-2 ring-emerald-500/20" : "border-slate-800"
@@ -141,13 +141,18 @@ export function LandingPage({
               >
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <div className="flex-1 flex items-center gap-3 px-4" data-tour="scan-url-input">
-                    <Globe className="w-5 h-5 text-slate-500 shrink-0" />
+                    <Globe className="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" />
+                    <label htmlFor="scan-url" className="sr-only">Website URL</label>
                     <input
+                      id="scan-url"
+                      name="url"
                       ref={urlInputRef}
                       type="text"
                       value={url}
                       onChange={(e) => { setUrl(e.target.value); if (urlError) setUrlError(null); }}
                       placeholder="Enter your website URL..."
+                      aria-invalid={Boolean(urlError || error)}
+                      aria-describedby={urlError || error ? "scan-url-error" : undefined}
                       className="flex-1 bg-transparent text-white placeholder-slate-500 py-3.5 text-base outline-none"
                       autoFocus
                     />
@@ -177,16 +182,16 @@ export function LandingPage({
               </div>
 
               {(urlError || error) && (
-                <div className="mt-3 px-4 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div id="scan-url-error" role="alert" className="mt-3 px-4 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {urlError || error}
                 </div>
               )}
             </form>
 
             {/* Re-test Radio */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6" data-tour="retest-section">
-              <span className="text-sm text-slate-400">Do you want to re-test?</span>
+            <fieldset className="mt-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6" data-tour="retest-section">
+              <legend className="text-sm text-slate-400">Do you want to re-test?</legend>
               <label className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="radio"
@@ -213,7 +218,7 @@ export function LandingPage({
                   No
                 </span>
               </label>
-            </div>
+            </fieldset>
 
             {/* Recent Projects Card (shown when "Yes" is selected) */}
             {retestChoice === "yes" && recentProjects.length > 0 && (
@@ -275,9 +280,10 @@ export function LandingPage({
 
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Features Section */}
+      <main id="main-content">
+        {/* Features Section */}
       <section id="features" data-tour="features-section" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <article className="rounded-xl border border-teal-500/30 bg-slate-900/75 p-4 sm:p-5 mb-3 shadow-lg shadow-teal-950/10">
           <Globe className="w-6 h-6 text-teal-400 mb-3" aria-hidden="true" />
@@ -351,6 +357,8 @@ export function LandingPage({
           ))}
         </div>
       </section>
+
+      </main>
 
       {/* Footer */}
       <footer className="border-t border-slate-800/50 py-8">
