@@ -3,7 +3,6 @@ import {
   Globe,
   ArrowRight,
   CheckCircle2,
-  Zap,
   History,
   ChevronRight,
   AlertCircle,
@@ -115,10 +114,21 @@ export function LandingPage({
 
           {/* Hero Content */}
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-emerald-400 text-xs font-medium mb-6">
-              <Zap className="w-3.5 h-3.5" />
-              Multi-page site scanning
-            </div>
+            <a
+              href="https://www.producthunt.com/products/intellada?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-intellada"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="IntellADA on Product Hunt (opens in a new tab)"
+              className="mb-6 inline-block rounded-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(16,185,129,0.45)]"
+            >
+              <img
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1387333&theme=dark&t=1798459989100"
+                alt="IntellADA - Intelligent scanning, inclusive experiences | Product Hunt"
+                width={250}
+                height={54}
+                className="block w-[220px] sm:w-[250px] h-auto"
+              />
+            </a>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-4 sm:mb-5">
               Find accessibility<br />
               <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
@@ -129,22 +139,6 @@ export function LandingPage({
               Scan your entire website for ADA and WCAG compliance violations.
               Crawl multiple pages, get detailed reports, and fix issues that matter.
             </p>
-            <a
-              href="https://www.producthunt.com/products/intellada?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-intellada"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="IntellADA on Product Hunt (opens in a new tab)"
-              className="mt-6 sm:mt-8 inline-block rounded-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(16,185,129,0.45)]"
-            >
-              <img
-                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1387333&theme=dark&t=1798459989100"
-                alt="IntellADA - Intelligent scanning, inclusive experiences | Product Hunt"
-                width={250}
-                height={54}
-                loading="lazy"
-                className="block w-[220px] sm:w-[250px] h-auto"
-              />
-            </a>
           </div>
 
           {/* Scan Form */}
