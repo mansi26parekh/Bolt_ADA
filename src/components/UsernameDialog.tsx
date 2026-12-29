@@ -24,7 +24,7 @@ export function UsernameDialog({ user, onName, onSignOut }: { user: User; onName
     <section role="dialog" aria-modal="true" aria-labelledby="username-title" className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
       <div className="flex items-center justify-center mb-4"><span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 p-3"><UserRound className="text-emerald-400 w-7 h-7" /></span></div>
       <h2 id="username-title" className="text-xl font-semibold text-center mb-2">Choose your username</h2>
-      <p className="text-sm text-slate-300 leading-relaxed text-center mb-6">Welcome to IntellADA! Pick a username for your dashboard profile. Your projects and scans stay private to your account.</p>
+      <p className="text-sm text-slate-300 leading-relaxed text-center mb-6">Welcome to OverallADA! Pick a username for your dashboard profile. Your projects and scans stay private to your account.</p>
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm">Username
           <input id="username" autoFocus required minLength={2} maxLength={80} type="text" autoComplete="nickname" value={value} onChange={e => { setValue(e.target.value); setMessage(""); }} aria-invalid={Boolean(message)} aria-describedby={message ? "username-message" : undefined} className="mt-2 w-full rounded-lg bg-slate-950 border border-slate-600 px-4 py-3 text-white focus:outline-none focus:border-emerald-400" />

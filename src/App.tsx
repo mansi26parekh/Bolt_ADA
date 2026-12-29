@@ -500,7 +500,7 @@ function App() {
 
       {pendingSignOut && (
         <ConfirmDialog
-          title="Sign out of IntellADA?"
+          title="Sign out of OverallADA?"
           message="You will need to use your magic link again before viewing your private projects and scan reports."
           confirmLabel="Sign Out"
           onConfirm={() => { setPendingSignOut(false); void signOut(); }}

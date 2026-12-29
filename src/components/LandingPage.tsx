@@ -118,12 +118,12 @@ export function LandingPage({
               href="https://www.producthunt.com/products/intellada?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-intellada"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="IntellADA on Product Hunt (opens in a new tab)"
+              aria-label="OverallADA on Product Hunt (opens in a new tab)"
               className="mb-6 inline-block rounded-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(16,185,129,0.45)]"
             >
               <img
                 src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1387333&theme=dark&t=1798459989100"
-                alt="IntellADA - Intelligent scanning, inclusive experiences | Product Hunt"
+                alt="OverallADA - Intelligent scanning, inclusive experiences | Product Hunt"
                 width={250}
                 height={54}
                 className="block w-[220px] sm:w-[250px] h-auto"

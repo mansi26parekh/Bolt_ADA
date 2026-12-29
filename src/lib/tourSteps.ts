@@ -12,14 +12,14 @@ export const landingTourSteps: TourStep[] = [
     : []),
   {
     selector: "[data-tour='landing-brand']",
-    title: "Welcome to IntellADA",
+    title: "Welcome to OverallADA",
     body: "This is your accessibility scanning dashboard. We'll walk you through every feature so you can start scanning your websites in no time. Let's begin!",
     placement: "bottom",
   },
   {
     selector: "[data-tour='scan-url-input']",
     title: "Enter Your Website URL",
-    body: "Type any website address here (e.g. example.com). The first time you scan a URL, IntellADA automatically creates a project folder for that website so all its future scans stay grouped together in your sidebar.",
+    body: "Type any website address here (e.g. example.com). The first time you scan a URL, OverallADA automatically creates a project folder for that website so all its future scans stay grouped together in your sidebar.",
     placement: "bottom",
   },
   {
@@ -37,7 +37,7 @@ export const landingTourSteps: TourStep[] = [
   {
     selector: "[data-tour='features-section']",
     title: "What We Check",
-    body: "IntellADA covers image alt text, form labels, heading hierarchy, ARIA validity, and many more WCAG success criteria — all in one scan.",
+    body: "OverallADA covers image alt text, form labels, heading hierarchy, ARIA validity, and many more WCAG success criteria — all in one scan.",
     placement: "top",
   },
   {

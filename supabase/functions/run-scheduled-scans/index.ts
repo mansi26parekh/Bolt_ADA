@@ -74,7 +74,7 @@ function buildEmailHtml(
 <tr><td style="background:#0f172a;padding:28px 32px">
   <table width="100%"><tr>
     <td><span style="display:inline-block;width:36px;height:36px;background:#10b981;border-radius:8px;color:#fff;font-size:18px;font-weight:800;text-align:center;line-height:36px">&#9741;</span></td>
-    <td style="padding-left:12px;color:#fff;font-size:18px;font-weight:700">IntellADA</td>
+    <td style="padding-left:12px;color:#fff;font-size:18px;font-weight:700">OverallADA</td>
     <td align="right" style="color:#94a3b8;font-size:13px">Scheduled Scan Report</td>
   </tr></table>
 </td></tr>
@@ -132,7 +132,7 @@ function buildEmailHtml(
 
 <!-- Footer -->
 <tr><td style="padding:20px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center">
-  <div style="font-size:11px;color:#94a3b8">This is an automated scan report from IntellADA. You received this because a recurring scan was scheduled for ${esc(projectName)}.</div>
+  <div style="font-size:11px;color:#94a3b8">This is an automated scan report from OverallADA. You received this because a recurring scan was scheduled for ${esc(projectName)}.</div>
 </td></tr>
 
 </table>
@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
           );
 
           const senderEmail = Deno.env.get("EMAIL_FROM") || "noreply@adascanner.com";
-          const senderName = Deno.env.get("EMAIL_FROM_NAME") || "IntellADA";
+          const senderName = Deno.env.get("EMAIL_FROM_NAME") || "OverallADA";
 
           const emailResp = await fetch("https://api.brevo.com/v3/smtp/email", {
             method: "POST",

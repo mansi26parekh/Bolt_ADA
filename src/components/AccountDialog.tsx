@@ -51,7 +51,7 @@ export function AccountDialog({ user, name, mode, onClose, onName, onMode, onSig
           </div>
           <div>
             <p className="text-xs uppercase tracking-wider text-slate-400">Account</p>
-            <p className="text-sm font-semibold text-white">{mode === "profile" && name.trim() ? name : mode === "email" ? "Change Email" : "IntellADA"}</p>
+            <p className="text-sm font-semibold text-white">{mode === "profile" && name.trim() ? name : mode === "email" ? "Change Email" : "OverallADA"}</p>
           </div>
         </div>
         <button onClick={onClose} aria-label="Close account dialog" className="p-2 text-slate-300 hover:text-white"><X size={20} /></button>
