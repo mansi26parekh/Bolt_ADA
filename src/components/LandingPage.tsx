@@ -114,6 +114,21 @@ export function LandingPage({
 
           {/* Hero Content */}
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-14">
+            <a
+              href="https://www.producthunt.com/products/overallada?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-overallada"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="OverallADA on Product Hunt (opens in a new tab)"
+              className="inline-block mb-5 sm:mb-6 rounded-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-6px_rgba(16,185,129,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+            >
+              <img
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1389397&theme=dark&t=1798544201777"
+                alt="OverallADA - Accessibility. Covered from Every Angle. | Product Hunt"
+                width={250}
+                height={54}
+                className="block w-[200px] sm:w-[250px] h-auto"
+              />
+            </a>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-4 sm:mb-5">
               Find accessibility<br />
               <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
