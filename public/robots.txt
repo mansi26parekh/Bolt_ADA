@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /*?scan=
 
-Sitemap:https://overallada.vercel.app/sitemap.xml
+Sitemap: https://overallada.vercel.app/sitemap.xml
