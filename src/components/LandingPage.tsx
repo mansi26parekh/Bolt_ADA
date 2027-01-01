@@ -374,7 +374,17 @@ export function LandingPage({
       <footer className="border-t border-slate-800/50 py-8">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-slate-600">
           <BrandLogo size="sm" muted />
-          <span>Built for a more accessible web</span>
+          <div className="flex items-center gap-4">
+            <span className="hidden sm:inline">Built for a more accessible web</span>
+            <a
+              href="https://getusers.app"
+              target="_blank"
+              rel="noopener"
+              className="text-slate-400 hover:text-emerald-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
+            >
+              Listed on GetUsers
+            </a>
+          </div>
         </div>
       </footer>
     </div>
