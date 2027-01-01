@@ -233,6 +233,7 @@ export function LandingPage({ onStartScan, error }: LandingPageProps) {
           </div>
           <span>Built for a more accessible web</span>
         </div>
+          <a href="https://getusers.app" target="_blank" rel="noopener">Listed on GetUsers</a>
       </footer>
     </div>
   );
